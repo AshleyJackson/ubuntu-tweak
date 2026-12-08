@@ -119,8 +119,12 @@ Control with env vars:
 
 ## Known build caveats
 
-- **DistUtilsExtra/setup.py quirks**: `setup.cfg` has `build.i18n=True`; missing DistUtilsExtra causes `error: option --i18n not recognized`. Dockerfile installs `python-distutils-extra`; the bundle script also copies source/data directly for robustness.
+- **DistUtilsExtra/setup.py quirks**: `setup.cfg` has `build.i18n=True`, which only works when setuptools can see the DistUtilsExtra `build` entry point. The pyenv venv cannot, so it fails with `command 'build' has no such option 'i18n'`. The Dockerfile runs `setup.py install` with Trusty's `/usr/bin/python2.7` (plus `python-setuptools`, `python-distutils-extra`, `intltool`, `gettext`) instead.
+- **Open-file limit hang**: on hosts where containerd runs with `LimitNOFILE=infinity`, containers get ~1e9 fds and Python 2.7's `subprocess(close_fds=True)` spins closing them (seen as apt hanging at `Setting up python2.7-minimal`). The Dockerfile `SHELL` runs `ulimit -n 1024` for every step; use `docker run --ulimit nofile=1024:1024` for containers.
+- **Debug builds**: `docker build --progress=plain --build-arg BUILD_DEBUG=1 ...` adds verbose pyenv compiler, apt and pip output. Every step is traced with `set -x` and prints `=== [step]`/`=== [fail]` markers. In GitHub Actions, run the workflow manually with `build_debug` enabled.
 - **Archive availability**: Trusty EOL mirrors can change; Dockerfile currently uses `archive.ubuntu.com` after checking availability.
-- **Library bundling is heuristic**: `ldd`-based copying excludes core glibc/libs; it improves portability but is not a complete hermetic runtime.
+- **Library bundling**: `build-bundle.sh` copies all of Trusty's `dist-packages` (minus packaging tools) and the `ldd` closure of every bundled ELF plus each typelib's shared library. glibc, the GL/DRM stack, core libX11/libxcb, fontconfig/freetype and libstdc++ are left to the host. Trusty's pixbuf loaders and GIO modules are shipped and selected via env vars; `sys-python/sitecustomize.py` restores the host `LD_LIBRARY_PATH` for programs the app spawns.
+- **Modern-host smoke test**: `build/docker/smoke-test.sh <tarball> [image]` extracts the bundle in a clean distro container (default `ubuntu:24.04`), imports the runtime modules and runs the GUI under Xvfb for 20s, failing on any traceback or early exit. The nightly workflow runs it before publishing.
+- **Known runtime limits**: the root `ubuntu-tweak-daemon` is not installed by the bundle, so a warning appears and root-only features are unavailable. Modern SVG icon themes cannot be rendered by Trusty's librsvg, so no SVG loader is shipped and the app's own icons are used. Compiz settings are skipped when no compizconfig backend is installed.
 - **Large artifact**: tarball is ~73M; avoid committing casually.
 - **Updater security**: GitHub updater refuses install when `ubuntu-tweak-bundle.tar.gz.sha256` is missing; publish checksum assets with releases.

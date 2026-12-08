@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '0 20 * * 0' # Weekly, Monday 06:00 AEST (Sunday 20:00 UTC)
   workflow_dispatch:
+    inputs:
+      build_debug:
+        description: Show verbose Python compiler output
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -45,7 +50,7 @@ jobs:
     name: Build and publish nightly
     runs-on: ubuntu-latest
     needs: check
-    if: needs.check.outputs.has_commits == 'true'
+    if: github.event_name == 'workflow_dispatch' || needs.check.outputs.has_commits == 'true'
     env:
       UPDATE_CHANNEL: nightly
       UPDATE_REPO: ${{ github.repository }}
@@ -63,6 +68,7 @@ jobs:
         with:
           context: .
           file: build/docker/Dockerfile.trusty
+          build-args: BUILD_DEBUG=${{ inputs.build_debug && '1' || '0' }}
           tags: ut-build:14.04
           load: true
           cache-from: type=gha
@@ -73,7 +79,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          docker run --rm \
+          docker run --rm --ulimit nofile=1024:1024 \
             -v "$PWD/build/docker/build-bundle.sh:/build-bundle.sh:ro" \
             -v "$PWD/dist:/out" \
             -e UPDATE_CHANNEL="$UPDATE_CHANNEL" \
@@ -84,16 +90,13 @@ jobs:
             bash -lc 'bash /build-bundle.sh /out'
           test -f "dist/${BUNDLE_NAME}.tar.gz"
 
-      - name: Smoke test bundle
+      - name: Smoke test bundle on a modern host
         shell: bash
         run: |
           set -euo pipefail
-          docker run --rm \
-            -v "$PWD/dist/${BUNDLE_NAME}.tar.gz:/tmp/bundle.tar.gz:ro" \
-            ut-build:14.04 \
-            bash -lc 'set -e; mkdir -p /test && tar -xzf /tmp/bundle.tar.gz -C /test; \
-              /test/ubuntu-tweak-bundle/bin/ubuntu-tweak-shell -c "import ubuntutweak; print(ubuntutweak.__version__)"; \
-              xvfb-run -a /test/ubuntu-tweak-bundle/bin/ubuntu-tweak-shell -c "import gi; gi.require_version(\"Gtk\",\"3.0\"); from gi.repository import Gtk, WebKit; print(\"gtk/webkit ok\")"'
+          # Runs the real launcher outside the build image, so missing bundled
+          # modules or libraries fail here instead of on users' machines.
+          bash build/docker/smoke-test.sh "dist/${BUNDLE_NAME}.tar.gz" ubuntu:24.04
 
       - name: Create checksums
         shell: bash
@@ -117,7 +120,7 @@ jobs:
           - Channel: nightly
           - Built: $(date -u +%Y-%m-%dT%H:%M:%SZ)
 
-          This prerelease is only published when commits were made in the previous 7 days."
+          Scheduled builds run when commits were made in the previous 7 days; manual builds run on demand."
 
           gh release delete "$TAG" -y --cleanup-tag >/dev/null 2>&1 || true
           gh release create "$TAG" \

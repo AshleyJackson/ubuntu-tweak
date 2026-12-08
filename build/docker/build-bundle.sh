@@ -37,17 +37,21 @@ cp -a /src/data "$BUNDLE/app/"
 cp -a /src/ubuntu-tweak "$BUNDLE/app/ubuntu-tweak"
 cp -a /src/setup.py /src/setup.cfg /src/README /src/COPYING "$BUNDLE/app/" 2>/dev/null || true
 
-echo ">>> copying system python deps not in venv"
-# Copy gi, dbus, apt, xdg, lxml from system python2.7 dist-packages
+echo ">>> copying system python packages"
+# Copy everything python-gi/dbus/apt/aptdaemon/... installed, including the
+# top-level extension modules (_dbus_bindings.so, apt_inst.so, ...) that sit
+# beside their packages. Packaging-only tools are left out because sys-python
+# precedes the venv on PYTHONPATH and would shadow its newer setuptools.
 SYS_DIST=/usr/lib/python2.7/dist-packages
 mkdir -p "$BUNDLE/sys-python"
-for p in gi dbus apt apt_pkg.so aptsources xdg lxml cairo _cairo.so; do
-  if [ -e "$SYS_DIST/$p" ]; then cp -a "$SYS_DIST/$p" "$BUNDLE/sys-python/"; fi
+for p in "$SYS_DIST"/*; do
+  case "$(basename "$p")" in
+    setuptools|setuptools-*|setuptools.pth|pkg_resources*|easy_install*|_markerlib|DistUtilsExtra|python_distutils_extra-*|README) continue ;;
+  esac
+  cp -rL "$p" "$BUNDLE/sys-python/"
 done
-# also gi from /usr/lib/python2.7/dist-packages/gi
-# include aptdaemon bits if present
-for p in aptdaemon defer; do
-  if [ -e "$SYS_DIST/$p" ]; then cp -a "$SYS_DIST/$p" "$BUNDLE/sys-python/"; fi
+for m in dbus _dbus_bindings _dbus_glib_bindings apt apt_pkg apt_inst aptsources aptdaemon defer gi cairo lxml xdg; do
+  if ! compgen -G "$BUNDLE/sys-python/$m*" >/dev/null; then echo "!!! missing python module $m"; exit 1; fi
 done
 
 echo ">>> copying typelibs and gsettings schemas"
@@ -55,59 +59,127 @@ mkdir -p "$BUNDLE/usr/lib/girepository-1.0" "$BUNDLE/usr/share/glib-2.0/schemas"
 cp -a /usr/lib/girepository-1.0/*.typelib "$BUNDLE/usr/lib/girepository-1.0/" 2>/dev/null || true
 cp -a /usr/lib/x86_64-linux-gnu/girepository-1.0/*.typelib "$BUNDLE/usr/lib/girepository-1.0/" 2>/dev/null || true
 cp -a /usr/share/glib-2.0/schemas/* "$BUNDLE/usr/share/glib-2.0/schemas/" 2>/dev/null || true
-if command -v glib-compile-schemas >/dev/null; then
-  glib-compile-schemas "$BUNDLE/usr/share/glib-2.0/schemas" || true
-fi
+glib-compile-schemas "$BUNDLE/usr/share/glib-2.0/schemas"
 
-echo ">>> copying shared libs (best-effort, broad)"
-# For a "fully self-contained" bundle we copy required .so files resolved by ldd
-# from python, gi modules, and key libs. This is heuristic but practical.
+echo ">>> copying GTK/GIO plugins"
+# The host's pixbuf loaders, GIO modules and GTK input methods are built for its
+# much newer GLib/GTK and crash or fail to load in Trusty's; ship Trusty's own.
+ARCHLIB=/usr/lib/x86_64-linux-gnu
+mkdir -p "$BUNDLE/usr/lib/gdk-pixbuf-2.0/loaders" "$BUNDLE/usr/lib/gio/modules" "$BUNDLE/libexec"
+cp -a "$ARCHLIB"/gdk-pixbuf-2.0/2.10.0/loaders/*.so "$BUNDLE/usr/lib/gdk-pixbuf-2.0/loaders/"
+cp -a "$ARCHLIB"/gdk-pixbuf-2.0/gdk-pixbuf-query-loaders "$BUNDLE/libexec/"
+for m in libdconfsettings.so libgiognutls.so; do cp -a "$ARCHLIB/gio/modules/$m" "$BUNDLE/usr/lib/gio/modules/"; done
+gio-querymodules "$BUNDLE/usr/lib/gio/modules" 2>/dev/null || /usr/lib/x86_64-linux-gnu/glib-2.0/gio-querymodules "$BUNDLE/usr/lib/gio/modules"
+
+echo ">>> collecting shared library closure"
+# Bundle every library any bundled ELF needs (ldd output is already transitive),
+# except ones that must match the host: glibc, the GL/DRM driver stack, the X
+# core libX11/libxcb (must match each other), fontconfig/freetype (host config formats) and the C++ runtime
+# (host GL drivers need the host's newer libstdc++).
 mkdir -p "$BUNDLE/lib64"
-copy_libs() {
-  local target="$1"; shift
-  for f in "$@"; do
-    [ -e "$f" ] || continue
-    while IFS= read -r line; do
-      lib=$(echo "$line" | awk '/=> \//{print $3} /^\//{print $1}')
-      [ -n "$lib" ] && [ -f "$lib" ] || continue
-      base=$(basename "$lib")
-      case "$base" in
-        linux-vdso.so*|ld-linux*.so*|libc.so.*|libpthread.so.*|libm.so.*|libdl.so.*|librt.so.*|libresolv.so.*) ;;
-        *) cp -n "$lib" "$BUNDLE/lib64/" 2>/dev/null || true ;;
-      esac
-    done < <(ldd "$f" 2>/dev/null || true)
-  done
+host_lib() {
+  case "$1" in
+    linux-vdso.so*|ld-linux*|libc.so.*|libpthread.so.*|libm.so.*|libdl.so.*|librt.so.*|libresolv.so.*|libutil.so.*|libnsl.so.*|libcrypt.so.*|libanl.so.*|libnss_*) return 0 ;;
+    libGL.so*|libGLX*|libGLdispatch*|libEGL*|libgbm*|libdrm*|libglapi*|libxshmfence*) return 0 ;;
+    libX11.so*|libX11-xcb.so*|libxcb.so.*) return 0 ;;
+    libfontconfig*|libfreetype*|libstdc++*|libgcc_s*|libz.so*) return 0 ;;
+  esac
+  return 1
 }
-
-# Seed with key binaries/libs
-copy_libs "$BUNDLE/lib64" "$BUNDLE/pyenv/$PYVER/bin/python" "$BUNDLE/pyenv/$PYVER/lib/libpython2.7.so"* || true
-copy_libs "$BUNDLE/lib64" "$SYS_DIST"/apt_pkg.so "$SYS_DIST"/_cairo.so 2>/dev/null || true
-copy_libs "$BUNDLE/lib64" /usr/lib/python2.7/dist-packages/gi/_gi.so 2>/dev/null || true
-# GTK/GI stack
-for lib in /usr/lib/x86_64-linux-gnu/libgtk-3.so* /usr/lib/x86_64-linux-gnu/libgdk-3.so* \
-           /usr/lib/x86_64-linux-gnu/libwebkitgtk-3.0.so* /usr/lib/x86_64-linux-gnu/libjavascriptcoregtk-3.0.so* \
-           /usr/lib/x86_64-linux-gnu/libsoup-2.4.so* /usr/lib/x86_64-linux-gnu/libnotify.so* \
-           /usr/lib/x86_64-linux-gnu/libgirepository-1.0.so* /usr/lib/x86_64-linux-gnu/libgio-2.0.so* \
-           /usr/lib/x86_64-linux-gnu/libglib-2.0.so* /usr/lib/x86_64-linux-gnu/libgobject-2.0.so* \
-           /usr/lib/x86_64-linux-gnu/libdbus-1.so* /usr/lib/x86_64-linux-gnu/libdbus-glib-1.so* \
-           /usr/lib/x86_64-linux-gnu/libapt-pkg.so*; do
-  [ -e "$lib" ] && copy_libs "$BUNDLE/lib64" "$lib"
+declare -A seen=()
+missing=0
+while IFS= read -r -d '' elf; do
+  [[ $(file -b "$elf") == ELF* ]] || continue
+  while IFS= read -r line; do
+    if [[ $line == *"=> not found"* ]]; then echo "!!! $elf: $line"; missing=1; continue; fi
+    lib=$(awk '/=> \//{print $3} /^\//{print $1}' <<<"$line")
+    [ -n "$lib" ] && [ -f "$lib" ] || continue
+    base=$(basename "$lib")
+    host_lib "$base" && continue
+    [ -n "${seen[$base]:-}" ] && continue
+    seen[$base]=1
+    cp -L "$lib" "$BUNDLE/lib64/$base"
+  done < <(LD_LIBRARY_PATH="$BUNDLE/lib64" ldd "$elf" 2>/dev/null || true)
+done < <(find "$BUNDLE/pyenv" "$BUNDLE/venv" "$BUNDLE/sys-python" "$BUNDLE/usr/lib" "$BUNDLE/libexec" -type f \( -name '*.so' -o -name '*.so.*' -o -perm -u+x \) -print0)
+# GI dlopens each typelib's shared-library by soname, so ldd never sees them;
+# the names are stored in the typelib itself (comma-separated when several).
+gi_libs=$(for t in "$BUNDLE"/usr/lib/girepository-1.0/*.typelib; do strings -a "$t"; done \
+          | tr ',' '\n' | grep -E '^lib[^/ ]+\.so(\.[0-9]+)*$' | sort -u)
+echo "typelib libraries: $(echo $gi_libs)"
+for lib in $gi_libs; do
+  host_lib "$lib" && continue
+  if [ -z "${seen[$lib]:-}" ]; then
+    # No early exit in awk: under pipefail a SIGPIPE'd ldconfig fails the script.
+    src=$(ldconfig -p | awk -v l="$lib" '$1==l && /x86-64/ && !s {s=$NF} END {print s}')
+    [ -n "$src" ] || { echo "!!! cannot find $lib"; exit 1; }
+    cp -L "$src" "$BUNDLE/lib64/$lib"; seen[$lib]=1
+    while IFS= read -r dep; do
+      b=$(basename "$dep"); host_lib "$b" && continue; [ -n "${seen[$b]:-}" ] && continue
+      seen[$b]=1; cp -L "$dep" "$BUNDLE/lib64/$b"
+    done < <(ldd "$src" | awk '/=> \//{print $3}')
+  fi
 done
+[ "$missing" = 0 ] || { echo "!!! unresolved libraries above"; exit 1; }
+echo "bundled ${#seen[@]} libraries; $(du -sh "$BUNDLE/lib64" | cut -f1)"
 
-echo ">>> writing launcher"
+echo ">>> writing launchers"
+cat > "$BUNDLE/libexec/env.sh" <<'ENVSH'
+# Sourced by bin/* with HERE set to the bundle root. The bundled libraries must
+# not be forced on host programs the app runs (dpkg-query, pkexec, ...):
+# sys-python/sitecustomize.py restores the UT_ORIG_* values once Python has
+# started. Only variables consumed at process startup are listed; GLib reads
+# GI_TYPELIB_PATH, GIO_MODULE_DIR etc. lazily, so those must stay set.
+if [ -z "${UT_BUNDLE_ROOT:-}" ]; then
+  for _v in LD_LIBRARY_PATH PYTHONPATH PYTHONNOUSERSITE PYENV_ROOT; do
+    if [ -n "${!_v+x}" ]; then export "UT_ORIG_$_v=${!_v}"; else export "UT_ORIG_$_v=__UNSET__"; fi
+  done
+  unset _v
+fi
+export UT_BUNDLE_ROOT="$HERE"
+
+# loaders.cache must hold absolute paths, so build it for wherever the bundle lives.
+_ut_cache="${XDG_CACHE_HOME:-$HOME/.cache}/ubuntu-tweak-bundle"
+mkdir -p "$_ut_cache"
+export GDK_PIXBUF_MODULE_FILE="$_ut_cache/loaders.cache"
+LD_LIBRARY_PATH="$HERE/lib64" GDK_PIXBUF_MODULEDIR="$HERE/usr/lib/gdk-pixbuf-2.0/loaders" \
+  "$HERE/libexec/gdk-pixbuf-query-loaders" > "$GDK_PIXBUF_MODULE_FILE.tmp" 2>/dev/null \
+  && mv -f "$GDK_PIXBUF_MODULE_FILE.tmp" "$GDK_PIXBUF_MODULE_FILE"
+unset _ut_cache
+
+export PYENV_ROOT="$HERE/pyenv"
+export PATH="$HERE/pyenv/2.7.18/bin:$PATH"
+export GI_TYPELIB_PATH="$HERE/usr/lib/girepository-1.0"
+export XDG_DATA_DIRS="$HERE/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export GSETTINGS_SCHEMA_DIR="$HERE/usr/share/glib-2.0/schemas"
+export GIO_MODULE_DIR="$HERE/usr/lib/gio/modules"
+unset GIO_EXTRA_MODULES GTK_PATH GTK_MODULES GTK3_MODULES GTK_IM_MODULE_FILE
+export GTK_IM_MODULE=gtk-im-context-simple
+export NO_AT_BRIDGE=1
+export PYTHONPATH="$HERE/sys-python:$HERE/app${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONNOUSERSITE=1
+# Set last so only the exec'd Python inherits it, not the commands above.
+_ut_host_ld="${UT_ORIG_LD_LIBRARY_PATH#__UNSET__}"
+export LD_LIBRARY_PATH="$HERE/lib64${_ut_host_ld:+:$_ut_host_ld}"
+unset _ut_host_ld
+ENVSH
+
+cat > "$BUNDLE/sys-python/sitecustomize.py" <<'PY'
+# Bundle launcher support: glibc read LD_LIBRARY_PATH when this process started,
+# so restoring the host values here only affects programs we spawn.
+import os
+for _k in list(os.environ):
+    if _k.startswith('UT_ORIG_'):
+        _name, _val = _k[len('UT_ORIG_'):], os.environ.pop(_k)
+        if _val == '__UNSET__':
+            os.environ.pop(_name, None)
+        else:
+            os.environ[_name] = _val
+PY
 cat > "$BUNDLE/bin/ubuntu-tweak" <<'LAUNCH'
 #!/usr/bin/env bash
 set -euo pipefail
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-export PYENV_ROOT="$HERE/pyenv"
-export PATH="$HERE/pyenv/2.7.18/bin:$HERE/venv/bin:$PATH"
-export LD_LIBRARY_PATH="$HERE/lib64:${LD_LIBRARY_PATH:-}"
-export GI_TYPELIB_PATH="$HERE/usr/lib/girepository-1.0:${GI_TYPELIB_PATH:-}"
-export XDG_DATA_DIRS="$HERE/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
-export GSETTINGS_SCHEMA_DIR="$HERE/usr/share/glib-2.0/schemas:${GSETTINGS_SCHEMA_DIR:-}"
-export PYTHONPATH="$HERE/app:$HERE/sys-python:${PYTHONPATH:-}"
-# Avoid host user-site pollution
-export PYTHONNOUSERSITE=1
+HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+. "$HERE/libexec/env.sh"
 cd "$HERE/app"
 exec "$HERE/pyenv/2.7.18/bin/python" "$HERE/app/ubuntu-tweak" "$@"
 LAUNCH
@@ -116,19 +188,11 @@ chmod +x "$BUNDLE/bin/ubuntu-tweak"
 cat > "$BUNDLE/bin/ubuntu-tweak-shell" <<'LAUNCH'
 #!/usr/bin/env bash
 set -euo pipefail
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-export PYENV_ROOT="$HERE/pyenv"
-export PATH="$HERE/pyenv/2.7.18/bin:$HERE/venv/bin:$PATH"
-export LD_LIBRARY_PATH="$HERE/lib64:${LD_LIBRARY_PATH:-}"
-export GI_TYPELIB_PATH="$HERE/usr/lib/girepository-1.0:${GI_TYPELIB_PATH:-}"
-export XDG_DATA_DIRS="$HERE/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
-export GSETTINGS_SCHEMA_DIR="$HERE/usr/share/glib-2.0/schemas:${GSETTINGS_SCHEMA_DIR:-}"
-export PYTHONPATH="$HERE/app:$HERE/sys-python:${PYTHONPATH:-}"
-export PYTHONNOUSERSITE=1
+HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+. "$HERE/libexec/env.sh"
 exec "$HERE/pyenv/2.7.18/bin/python" "$@"
 LAUNCH
 chmod +x "$BUNDLE/bin/ubuntu-tweak-shell"
-
 echo ">>> metadata"
 cat > "$BUNDLE/BUILD_INFO.txt" <<EOF
 name=$BUNDLE_NAME

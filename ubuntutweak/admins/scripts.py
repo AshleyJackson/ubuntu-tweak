@@ -37,7 +37,13 @@ log = logging.getLogger('Script')
 class AbstractScripts(object):
     system_dir = os.path.join(CONFIG_ROOT, 'scripts')
 
-    if int(platform.dist()[1][0:2]) >= 13:
+    try:
+        _modern_nautilus = int(platform.dist()[1][0:2]) >= 13
+    except ValueError:
+        # Debian-based hosts report e.g. "trixie/sid"; anything that new uses the new path.
+        _modern_nautilus = True
+
+    if _modern_nautilus:
         user_dir = os.path.expanduser('~/.local/share/nautilus/scripts')
     else:
         user_dir = os.path.join(os.getenv('HOME'), '.gnome2', 'nautilus-scripts')

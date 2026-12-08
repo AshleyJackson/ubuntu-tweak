@@ -1,58 +1,140 @@
+# syntax=docker/dockerfile:1
 FROM ubuntu:14.04
+
+# Every RUN uses bash with tracing so the build log shows each command and the
+# exact line that fails.
+# nofile is capped because Python 2.7's subprocess(close_fds=True) closes every
+# fd up to the soft limit one by one; hosts where containerd has
+# LimitNOFILE=infinity give containers ~1e9 fds, which makes dpkg's pycompile
+# (and pip/pyenv) spin for hours.
+SHELL ["/bin/bash", "-c", "ulimit -n 1024 && set -euxo pipefail && eval \"$0\""]
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYENV_ROOT=/opt/pyenv \
     PYTHON_VERSION=2.7.18 \
     BUNDLE_PREFIX=/opt/ubuntu-tweak-bundle
 
+# BUILD_DEBUG=1 adds verbose pyenv compiler output and apt/pip chatter.
+ARG BUILD_DEBUG=0
+
+RUN echo "=== [diag] build host inside container ==="; \
+    date -u; uname -a; cat /etc/lsb-release; dpkg --print-architecture; \
+    nproc; free -m || true; df -h / /tmp; echo "nofile=$(ulimit -n)"; \
+    echo "BUILD_DEBUG=${BUILD_DEBUG}"
+
 # Trusty is EOL; archive.ubuntu.com still hosts it (old-releases does not for trusty).
-RUN rm -f /etc/apt/sources.list.d/*esm* && \
-    sed -i -e 's|http://security.ubuntu.com/ubuntu|http://archive.ubuntu.com/ubuntu|g' \
-           /etc/apt/sources.list && \
-    apt-get update && \
+RUN rm -f /etc/apt/sources.list.d/*esm*; \
+    sed -i -e 's|http://security.ubuntu.com/ubuntu|http://archive.ubuntu.com/ubuntu|g' /etc/apt/sources.list; \
+    echo "=== [diag] apt sources ==="; cat /etc/apt/sources.list | grep -v '^#' | grep -v '^$'; \
+    printf 'Acquire::Retries "5";\nAcquire::http::Timeout "60";\n' > /etc/apt/apt.conf.d/80-retries; \
+    if [ "$BUILD_DEBUG" = 1 ]; then echo 'Debug::Acquire::http "true";' > /etc/apt/apt.conf.d/90-debug; fi
+
+# Split into layers so a failure points at one package group and cached layers
+# survive retries.
+RUN echo "=== [step] toolchain + CPython build deps ==="; \
+    apt-get update; \
     apt-get install -y --no-install-recommends \
       ca-certificates curl git build-essential make patch \
       libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev \
       libncurses5-dev libncursesw5-dev xz-utils tk-dev libffi-dev liblzma-dev \
+      pkg-config file binutils; \
+    rm -rf /var/lib/apt/lists/*; \
+    gcc --version | head -1; curl --version | head -2
+
+RUN echo "=== [step] GI / GTK / WebKit runtime ==="; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
       python-gi python-dbus python-apt python-xdg python-lxml \
       gir1.2-gtk-3.0 gir1.2-gdkpixbuf-2.0 gir1.2-pango-1.0 gir1.2-glib-2.0 \
       gir1.2-notify-0.7 gir1.2-webkit-3.0 gir1.2-soup-2.4 \
       libgirepository1.0-dev libdbus-1-dev libdbus-glib-1-dev \
-      pkg-config \
       gsettings-desktop-schemas dconf-gsettings-backend \
-      xvfb dbus-x11 \
-      file binutils \
-    && rm -rf /var/lib/apt/lists/*
+      xvfb xauth dbus-x11; \
+    rm -rf /var/lib/apt/lists/*; \
+    for t in Gtk-3.0 WebKit-3.0 Soup-2.4 Notify-0.7; do \
+      found=; \
+      for d in /usr/lib/girepository-1.0 /usr/lib/x86_64-linux-gnu/girepository-1.0; do \
+        if [ -e "$d/$t.typelib" ]; then found="$d/$t.typelib"; fi; \
+      done; \
+      if [ -z "$found" ]; then echo "=== [fail] missing typelib $t"; exit 1; fi; \
+      echo "typelib ok: $found"; \
+    done
 
-# Extra build dep needed by setup.cfg (DistUtilsExtra)
-RUN apt-get update && apt-get install -y --no-install-recommends python-distutils-extra && rm -rf /var/lib/apt/lists/*
+# setup.cfg enables DistUtilsExtra build_i18n/icons/help; those need the
+# system setuptools plugin plus intltool (merges *.in files) and gettext (msgfmt).
+RUN echo "=== [step] packaging tools ==="; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+      python-setuptools python-distutils-extra intltool gettext; \
+    rm -rf /var/lib/apt/lists/*; \
+    dpkg-query -W python2.7 python-setuptools python-distutils-extra intltool gettext; \
+    which intltool-merge msgfmt
 
-# Install pyenv
-RUN curl -fsSL https://pyenv.run | bash
+RUN echo "=== [diag] system python packaging stack ==="; \
+    /usr/bin/python2.7 -c 'from __future__ import print_function; import sys, setuptools, DistUtilsExtra; print(sys.version); print("setuptools", setuptools.__version__, setuptools.__file__); print("DistUtilsExtra", DistUtilsExtra.__file__)'; \
+    /usr/bin/python2.7 -c 'from __future__ import print_function; import pkg_resources; [print("entry point:", ep) for g in ("distutils.commands","distutils.setup_keywords") for ep in pkg_resources.iter_entry_points(g) if "Extra" in str(ep)]' || true; \
+    /usr/bin/python2.7 -c 'from __future__ import print_function; import gi; gi.require_version("Gtk","3.0"); from gi.repository import GLib; print("gi ok", gi.__file__)'
+
+RUN echo "=== [step] install pyenv ==="; \
+    curl -fSL --connect-timeout 30 --retry 3 https://pyenv.run -o /tmp/install-pyenv; \
+    bash /tmp/install-pyenv; rm /tmp/install-pyenv; \
+    "$PYENV_ROOT/bin/pyenv" --version
 ENV PATH="$PYENV_ROOT/bin:$PYENV_ROOT/shims:$PATH"
 
-# Build Python 2.7.18 with shared lib for bundling flexibility
-RUN eval "$(pyenv init -)" && \
-    PYTHON_CONFIGURE_OPTS="--enable-shared" pyenv install $PYTHON_VERSION && \
-    pyenv global $PYTHON_VERSION && \
-    python --version
+# Build CPython with a shared libpython so the bundle can carry it.
+RUN echo "=== [step] pyenv install ${PYTHON_VERSION} ==="; \
+    v=; if [ "$BUILD_DEBUG" = 1 ]; then v=-v; fi; \
+    if ! PYTHON_CONFIGURE_OPTS="--enable-shared" MAKE_OPTS="-j$(nproc)" \
+         pyenv install $v "$PYTHON_VERSION"; then \
+      echo "=== [fail] pyenv install failed; python-build logs follow ==="; \
+      for f in /tmp/python-build.*.log; do echo "--- $f"; tail -n 300 "$f"; done; \
+      exit 1; \
+    fi; \
+    pyenv global "$PYTHON_VERSION"; \
+    pyenv exec python --version; \
+    pyenv exec python -c 'from __future__ import print_function; import ssl, zlib, bz2, sqlite3, readline, ctypes; print("stdlib ext ok", ssl.OPENSSL_VERSION)'; \
+    ldd "$PYENV_ROOT/versions/$PYTHON_VERSION/bin/python" | grep libpython
 
-# Create venv and base pip tools
-RUN eval "$(pyenv init -)" && \
-    python -m pip install --upgrade "pip<21" "setuptools<45" "wheel<1" virtualenv && \
-    python -m virtualenv /opt/venv
+RUN echo "=== [step] venv ==="; \
+    q=-q; if [ "$BUILD_DEBUG" = 1 ]; then q=-v; fi; \
+    pyenv exec python -m pip install $q --upgrade "pip<21" "setuptools<45" "wheel<1" virtualenv; \
+    pyenv exec python -m virtualenv /opt/venv; \
+    /opt/venv/bin/python --version; /opt/venv/bin/pip --version
 
 ENV VIRTUAL_ENV=/opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
+# Python modules the app imports at runtime that python-gi/dbus/apt don't pull
+# in; build-bundle.sh copies them out of dist-packages.
+RUN echo "=== [step] app runtime python packages ==="; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+      python-aptdaemon python-aptdaemon.gtk3widgets python-defer python-cairo python-gi-cairo \
+      gir1.2-gconf-2.0 python-compizconfig; \
+    rm -rf /var/lib/apt/lists/*; \
+    /usr/bin/python2.7 -c 'import dbus, dbus.mainloop.glib, apt, apt_pkg, aptsources.sourceslist, aptdaemon.client, aptdaemon.gtk3widgets, defer, cairo, lxml.etree, xdg.DesktopEntry; import compizconfig; from gi.repository import GConf; print("system runtime modules ok")'
+
 WORKDIR /src
 COPY . /src
 
-# Install project into venv in a bundle-friendly layout.
-# We keep source install editable-like? No, install properly into bundle prefix.
-RUN /opt/venv/bin/python setup.py install --prefix=/opt/bundle-root/usr \
-    --single-version-externally-managed --record=/tmp/install-record.txt || \
-    /opt/venv/bin/python setup.py install --prefix=/opt/bundle-root/usr
+RUN echo "=== [diag] build context ==="; \
+    ls -la /src; cat /src/setup.cfg; \
+    test -f /src/build/docker/build-bundle.sh
+
+# Install with the system interpreter: its setuptools has the DistUtilsExtra
+# plugin that understands setup.cfg's [build] i18n/icons/help options. The
+# installed tree is pure data + Python, which the pyenv runtime loads fine.
+RUN echo "=== [step] setup.py install ==="; \
+    if ! /usr/bin/python2.7 setup.py --verbose install --prefix=/opt/bundle-root/usr \
+         --single-version-externally-managed --record=/tmp/install-record.txt; then \
+      echo "=== [fail] setup.py install failed ==="; \
+      /usr/bin/python2.7 -c 'from __future__ import print_function; from setuptools.dist import Distribution; d=Distribution(); d.parse_config_files(); print("build cmd:", d.get_command_class("build")); print("cfg:", d.command_options)' || true; \
+      exit 1; \
+    fi; \
+    echo "=== [diag] installed files ==="; wc -l /tmp/install-record.txt; \
+    find /opt/bundle-root -maxdepth 4 -type d | sort; \
+    test -s /opt/bundle-root/usr/share/glib-2.0/schemas/com.ubuntu-tweak.tweak.gschema.xml; \
+    ls /opt/bundle-root/usr/share/locale | head -5
 
 # The runtime launcher will be added by build-bundle.sh
 CMD ["/bin/bash"]

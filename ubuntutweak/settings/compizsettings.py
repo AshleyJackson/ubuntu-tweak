@@ -1,3 +1,5 @@
+import os
+import glob
 import logging
 
 import ccm
@@ -5,8 +7,33 @@ import compizconfig
 
 log = logging.getLogger('CompizSetting')
 
-class CompizPlugin:
-    context = compizconfig.Context()
+# libcompizconfig calls abort() when it finds no backend plugin, which kills the
+# whole app on desktops without Compiz, so only create a Context when one exists.
+BACKEND_DIRS = ('/usr/lib/compizconfig/backends',
+                os.path.expanduser('~/.compizconfig/backends'))
+
+
+class CompizUnavailable(Exception):
+    pass
+
+
+def is_compiz_available():
+    return any(glob.glob(os.path.join(d, '*.so')) for d in BACKEND_DIRS)
+
+
+class _LazyContext(object):
+    _context = None
+
+    def __get__(self, obj, owner):
+        if _LazyContext._context is None:
+            if not is_compiz_available():
+                raise CompizUnavailable('No compizconfig backend installed')
+            _LazyContext._context = compizconfig.Context()
+        return _LazyContext._context
+
+
+class CompizPlugin(object):
+    context = _LazyContext()
 
     def __init__(self, name):
         self._plugin = self.context.Plugins[name]
@@ -46,8 +73,11 @@ class CompizPlugin:
 
     @classmethod
     def is_available(cls, name, setting):
-        return cls.context.Plugins.has_key(name) and \
-               cls.context.Plugins[name].Screen.has_key(setting)
+        try:
+            return cls.context.Plugins.has_key(name) and \
+                   cls.context.Plugins[name].Screen.has_key(setting)
+        except CompizUnavailable:
+            return False
 
     def create_setting(self, key, target):
         settings = self._plugin.Screen
