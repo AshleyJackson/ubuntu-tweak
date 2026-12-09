@@ -1,0 +1,8 @@
+<schemalist>
+  <schema id="com.canonical.indicator.session" path="/com/canonical/indicator/session/">
+    <key name="user-show-menu" type="b">
+      <default>true</default>
+      <summary>Show the user menu</summary>
+    </key>
+  </schema>
+</schemalist>

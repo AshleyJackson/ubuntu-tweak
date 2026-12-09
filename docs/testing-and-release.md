@@ -11,6 +11,13 @@ bash -n build/docker/build-bundle.sh \
 git diff --check
 ```
 
+Run the Docker test suite, including the unit tests and a freshly built bundle
+smoke test, with:
+
+```bash
+bash tests/run-docker-tests.sh
+```
+
 Build the artifact using the instructions in
 [Docker bundle build](docker-bundle.md), then test the generated `.run`:
 
@@ -33,10 +40,11 @@ accessibility, or feature-level test of every Ubuntu desktop.
 environment. Scheduled runs proceed when there were commits in the previous
 seven days; a manual workflow dispatch can also request a build. The job then:
 
-1. Builds the tarball and self-extracting `.run`.
-2. Runs the modern-host smoke test against Ubuntu 24.04.
-3. Generates SHA-256 files for both artifacts.
-4. Publishes the artifacts and checksums to the nightly prerelease.
+1. Builds the Trusty builder image and runs the Python unit suite in Docker.
+2. Builds the tarball and self-extracting `.run`.
+3. Runs the modern-host smoke test against Ubuntu 24.04.
+4. Generates SHA-256 files for both artifacts.
+5. Publishes the artifacts and checksums to the nightly prerelease.
 
 The smoke test runs before publication. Generated bundles belong in a release
 or a local build directory, not in Git.

@@ -75,6 +75,16 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Run application unit tests in Docker
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build \
+            --build-arg BUILDER_IMAGE=ut-build:14.04 \
+            -f tests/Dockerfile \
+            -t ut-tests:14.04 .
+          docker run --rm --ulimit nofile=1024:1024 ut-tests:14.04
+
       - name: Build bundle
         shell: bash
         run: |

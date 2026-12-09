@@ -1,14 +1,10 @@
-import os
-import shutil
 import unittest
 
-from ubuntutweak.modules import ModuleLoader
-from ubuntutweak.common import consts
-from ubuntutweak.main import UbuntuTweakWindow
+from tests.gui_support import create_window, destroy_window
 
 class TestApp(unittest.TestCase):
     def setUp(self):
-        self.window = UbuntuTweakWindow()
+        self.window = create_window()
 
     def test_app(self):
         # tweaks
@@ -60,7 +56,7 @@ class TestApp(unittest.TestCase):
                                                        'admins': (None, 'DesktopRecovery')})
 
     def tearDown(self):
-        del self.window
+        destroy_window(self.window)
 
 if __name__ == '__main__':
     unittest.main()

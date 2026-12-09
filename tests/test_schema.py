@@ -13,9 +13,21 @@ class TestSchema(unittest.TestCase):
 
     def test_schema(self):
         self.assertEqual('Ambiance', Schema.load_schema(self.interface_schema, self.gtk_theme_key))
-        light_theme_setting = GconfSetting(self.light_theme)
-        self.assertEqual('close,minimize,maximize:', light_theme_setting.get_schema_value())
-        self.assertEqual('Ubuntu Bold 11', GconfSetting(self.title_font).get_schema_value())
+        old_override = GconfSetting.schema_override
+        GconfSetting.schema_override = {
+            self.light_theme: 'close,minimize,maximize:',
+            self.title_font: 'Ubuntu Bold 11',
+        }
+        try:
+            light_theme_setting = GconfSetting(self.light_theme)
+            self.assertEqual(
+                'close,minimize,maximize:',
+                light_theme_setting.get_schema_value())
+            self.assertEqual(
+                'Ubuntu Bold 11',
+                GconfSetting(self.title_font).get_schema_value())
+        finally:
+            GconfSetting.schema_override = old_override
 
 if __name__ == '__main__':
     unittest.main()

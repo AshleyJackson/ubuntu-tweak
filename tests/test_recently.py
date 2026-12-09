@@ -1,11 +1,11 @@
 import unittest
 
-from ubuntutweak.main import UbuntuTweakWindow
 from ubuntutweak.settings.gsettings import GSetting
+from tests.gui_support import create_window, destroy_window
 
 class TestRecently(unittest.TestCase):
     def setUp(self):
-        self.window = UbuntuTweakWindow()
+        self.window = create_window()
         self.window.loaded_modules = {}
         self.window.modules_index = {}
         self.window.navigation_dict = {'tweaks': [None, None]}
@@ -23,7 +23,7 @@ class TestRecently(unittest.TestCase):
 
     def tearDown(self):
         self.setting.set_value([])
-        del self.window
+        destroy_window(self.window)
 
 if __name__ == '__main__':
     unittest.main()

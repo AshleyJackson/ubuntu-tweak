@@ -14,6 +14,9 @@ class TestConfigSettings(unittest.TestCase):
         self.unity_greeter_override_file.close()
         self.unity_greeter_override_path = self.unity_greeter_override_file.name
 
+    def tearDown(self):
+        os.unlink(self.unity_greeter_override_path)
+
     def test_config_settings(self):
         # draw grid
         draw_grid_setting_key = "%s::%s#%s" % (self.unity_greeter_override_path, 'com.canonical.unity-greeter', 'draw-grid')
