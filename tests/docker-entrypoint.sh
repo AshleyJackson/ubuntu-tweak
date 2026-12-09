@@ -32,7 +32,8 @@ fi
 echo "=== [tests] Python 2 unit suite under Xvfb"
 xvfb-run -a -s "-screen 0 1280x1024x24" bash -c '
   eval "$(dbus-launch --sh-syntax --exit-with-session)"
-  exec /usr/bin/python2.7 -m unittest discover -s tests -p "test_*.py"
+  exec /usr/bin/python2.7 -m unittest discover -s tests \
+    -p "${UT_TEST_PATTERN:-test_*.py}"
 '
 
 echo "=== [tests] Python unit suite passed"

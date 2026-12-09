@@ -5,4 +5,10 @@
       <summary>Show the user menu</summary>
     </key>
   </schema>
+  <schema id="com.canonical.Unity.Launcher" path="/com/canonical/Unity/Launcher/">
+    <key name="favorites" type="as">
+      <default>[]</default>
+      <summary>Launcher favorites</summary>
+    </key>
+  </schema>
 </schemalist>
