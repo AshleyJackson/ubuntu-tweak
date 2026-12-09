@@ -4,8 +4,21 @@ import platform
 from ubuntutweak.common.consts import APP, PKG_VERSION
 
 def get_distro():
-    '''It should be "Ubuntu 10.10 maverick"'''
-    return ' '.join(platform.dist())
+    '''Return a readable distribution name on Python 3.9 and later.'''
+    release = {}
+    try:
+        with open('/etc/os-release') as os_release:
+            for line in os_release:
+                if '=' in line:
+                    key, value = line.rstrip().split('=', 1)
+                    release[key] = value.strip('"')
+    except IOError:
+        return platform.system()
+
+    return ' '.join(value for value in (
+        release.get('NAME', release.get('ID', '')),
+        release.get('VERSION_ID', ''),
+        release.get('VERSION_CODENAME', '')) if value)
 
 def get_codename():
     try:
@@ -78,9 +91,9 @@ def is_supported(codename=CODENAME):
 
 
 if __name__ == '__main__':
-    print 'DISTRO: ', DISTRO
-    print 'CODENAME: ', CODENAME
-    print 'DESKTOP: ', DESKTOP
-    print 'DESKTOP_FULLNAME: ', DESKTOP_FULLNAME
-    print 'DESKTOP_VERSION: ', DESKTOP_VERSION
-    print 'APP: ', APP
+    print('DISTRO: ', DISTRO)
+    print('CODENAME: ', CODENAME)
+    print('DESKTOP: ', DESKTOP)
+    print('DESKTOP_FULLNAME: ', DESKTOP_FULLNAME)
+    print('DESKTOP_VERSION: ', DESKTOP_VERSION)
+    print('APP: ', APP)

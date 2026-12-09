@@ -16,15 +16,15 @@ class OldKernelPlugin(JanitorPlugin):
     __title__ = _('Old Kernel')
     __category__ = 'system'
 
-    p_kernel_version = re.compile('[.\d]+-\d+')
-    p_kernel_package = re.compile('linux-[a-z\-]+')
+    p_kernel_version = re.compile(r'[.\d]+-\d+')
+    p_kernel_package = re.compile(r'linux-[a-z\-]+')
 
     def __init__(self):
         JanitorPlugin.__init__(self)
         try:
             self.current_kernel_version = self.p_kernel_version.findall('-'.join(os.uname()[2].split('-')[:2]))[0]
             log.debug("the current_kernel_version is %s" % self.current_kernel_version)
-        except Exception, e:
+        except Exception as e:
             log.error(e)
             self.current_kernel_version = '3.2.0-36'
 
@@ -45,7 +45,7 @@ class OldKernelPlugin(JanitorPlugin):
                                   count)
 
             self.emit('scan_finished', True, count, size)
-        except Exception, e:
+        except Exception as e:
             error = get_traceback()
             log.error(error)
             self.emit('scan_error', error)

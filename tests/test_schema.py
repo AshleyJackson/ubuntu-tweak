@@ -1,5 +1,9 @@
+import os
+import tempfile
 import unittest
+from unittest.mock import patch
 
+from ubuntutweak.settings import common
 from ubuntutweak.settings.gsettings import Schema
 from ubuntutweak.settings.gconfsettings import GconfSetting
 
@@ -28,6 +32,33 @@ class TestSchema(unittest.TestCase):
                 GconfSetting(self.title_font).get_schema_value())
         finally:
             GconfSetting.schema_override = old_override
+
+    def test_override_accepts_percent_in_gvariant_values(self):
+        content = (
+            "[org.gnome.Epiphany]\n"
+            "search-engine-providers = [{'url': <'https://example.invalid/?q=%s'>}]\n"
+            "[org.gnome.desktop.sound]\n"
+            "theme-name = 'Yaru'\n")
+        with tempfile.TemporaryDirectory() as directory:
+            override = os.path.join(directory, 'test.gschema.override')
+            with open(override, 'w', encoding='utf-8') as stream:
+                stream.write(content)
+            old_overrides = Schema.cached_override
+            Schema.cached_override = {}
+            try:
+                with patch.object(common.glob, 'glob', return_value=[override]), \
+                     patch.object(common.log, 'error') as log_error:
+                    Schema.load_override()
+                self.assertEqual(
+                    "[{'url': <'https://example.invalid/?q=%s'>}]",
+                    Schema.cached_override['org.gnome.Epiphany'][
+                        'search-engine-providers'])
+                self.assertEqual('Yaru',
+                                 Schema.cached_override[
+                                     'org.gnome.desktop.sound']['theme-name'])
+                log_error.assert_not_called()
+            finally:
+                Schema.cached_override = old_overrides
 
 if __name__ == '__main__':
     unittest.main()

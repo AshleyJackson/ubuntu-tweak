@@ -19,7 +19,7 @@ class TarFile:
         try:
             self._tarfile = tarfile.open(path, mode)
             self._error = ''
-        except Exception, e:
+        except Exception as e:
             self._error = e
             log.error(e)
 

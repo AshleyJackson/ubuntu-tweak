@@ -68,9 +68,9 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: build/docker/Dockerfile.trusty
+          file: build/docker/Dockerfile.py39
           build-args: BUILD_DEBUG=${{ inputs.build_debug && '1' || '0' }}
-          tags: ut-build:14.04
+          tags: ut-build:3.9
           load: true
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -80,10 +80,10 @@ jobs:
         run: |
           set -euo pipefail
           docker build \
-            --build-arg BUILDER_IMAGE=ut-build:14.04 \
+            --build-arg BUILDER_IMAGE=ut-build:3.9 \
             -f tests/Dockerfile \
-            -t ut-tests:14.04 .
-          docker run --rm --ulimit nofile=1024:1024 ut-tests:14.04
+            -t ut-tests:3.9 .
+          docker run --rm --ulimit nofile=1024:1024 ut-tests:3.9
 
       - name: Build bundle
         shell: bash
@@ -98,7 +98,7 @@ jobs:
             -e BUILD_COMMIT="$BUILD_COMMIT" \
             -e BUNDLE_NAME="$BUNDLE_NAME" \
             -e BINARY_NAME="$BINARY_NAME" \
-            ut-build:14.04 \
+            ut-build:3.9 \
             bash -lc 'bash /build-bundle.sh /out'
           test -f "dist/${BUNDLE_NAME}.tar.gz"
           test -x "dist/${BINARY_NAME}.run"

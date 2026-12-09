@@ -4,9 +4,18 @@ import random
 import logging
 import webbrowser
 
-from gi.repository import GObject, Gtk, WebKit, Soup
+from gi.repository import GObject, Gtk
 from gi.repository import Notify
 from aptsources.sourceslist import SourcesList
+
+try:
+    import gi
+    gi.require_version('WebKit2', '4.0')
+    from gi.repository import WebKit2 as WebKit
+    _WEBKIT_VIEW = WebKit.WebView
+except (ImportError, ValueError):
+    WebKit = None
+    _WEBKIT_VIEW = Gtk.TextView
 
 from ubuntutweak import system
 from ubuntutweak import __version__
@@ -34,27 +43,49 @@ class AppsPage(Gtk.ScrolledWindow):
 
         self._go_back_button = go_back_button
         self._forward_button = forward_button
+        self._load_finished = False
+        if WebKit is None:
+            self.is_loaded = True
+            label = Gtk.Label(
+                label=_('The Apps catalog needs WebKitGTK 4.0, '
+                        'which is not available on this system.'))
+            label.set_line_wrap(True)
+            self.add_with_viewport(label)
+            self.show_all()
+            return
+
         self._webview = AppsWebView()
         self.add(self._webview)
 
         self._webview.connect('size-allocate', self.on_size_allocate)
-        self._webview.connect('notify::load-status', self.on_load_status_changed)
+        self._webview.connect('load-changed', self.on_load_status_changed)
 
         self.show_all()
 
     @log_func(log)
     def set_web_buttons_active(self, active):
+        if WebKit is None:
+            self._go_back_button.set_sensitive(False)
+            self._forward_button.set_sensitive(False)
+            return
+
         if active:
             self._go_back_handle_id = self._go_back_button.connect('clicked', self.on_go_back_clicked)
             self._forward_handle_id = self._forward_button.connect('clicked', self.on_go_forward_clicked)
         else:
             self._go_back_button.disconnect(self._go_back_handle_id)
             self._forward_button.disconnect(self._forward_handle_id)
-        self.on_load_status_changed(self._webview)
+        if active and self._load_finished:
+            self._go_back_button.set_sensitive(self._webview.can_go_back())
+            self._forward_button.set_sensitive(self._webview.can_go_forward())
+        else:
+            self._go_back_button.set_sensitive(False)
+            self._forward_button.set_sensitive(False)
 
     @log_func(log)
-    def on_load_status_changed(self, widget, *args):
-        if widget.get_property('load-status') == WebKit.LoadStatus.FINISHED:
+    def on_load_status_changed(self, widget, load_event):
+        if load_event == WebKit.LoadEvent.FINISHED:
+            self._load_finished = True
             self._go_back_button.set_sensitive(widget.can_go_back())
             self._forward_button.set_sensitive(widget.can_go_forward())
             self.on_size_allocate(widget)
@@ -65,6 +96,8 @@ class AppsPage(Gtk.ScrolledWindow):
                 self.emit('loaded')
 
     def load(self):
+        if WebKit is None:
+            return
         self._webview.load_uri('http://ubuntu-tweak.com/utapp/')
 
     @log_func(log)
@@ -76,7 +109,7 @@ class AppsPage(Gtk.ScrolledWindow):
         self._webview.go_forward()
 
     def on_size_allocate(self, widget, allocation=None):
-        if widget.get_property('load-status') == WebKit.LoadStatus.FINISHED:
+        if self._load_finished:
             log.debug("The page size: %dx%d", widget.get_allocation().width, widget.get_allocation().height)
             height = widget.get_allocation().height
 
@@ -90,7 +123,7 @@ class AppsPage(Gtk.ScrolledWindow):
     #                                    ''' % width)
 
 
-class AppsWebView(WebKit.WebView):
+class AppsWebView(_WEBKIT_VIEW):
     current_app = None
 
     (INSTALL_ACTION,
@@ -99,7 +132,7 @@ class AppsWebView(WebKit.WebView):
      INSTALLING_ACTION,
      UNINSTALLING_ACTION,
      UPDATING_ACTION,
-     NOT_AVAILABLE_ACTION) = range(7)
+     NOT_AVAILABLE_ACTION) = list(range(7))
 
     action_text_dict = {
         INSTALL_ACTION: _('Install'),
@@ -114,31 +147,27 @@ class AppsWebView(WebKit.WebView):
     def __init__(self):
         GObject.GObject.__init__(self)
 
-        self.get_settings().set_property('enable-default-context-menu', False)
-        self.get_settings().set_property('enable-plugins', False)
+        self._load_finished = False
+        self.get_settings().set_property('enable-developer-extras', False)
 
         # TODO enable when it will not crash
         # self.setup_features()
         self.setup_user_agent()
 
         self.connect('notify::title', self.on_title_changed)
-        self.connect('new-window-policy-decision-requested', self.on_window)
+        self.connect('decide-policy', self.on_window)
+        self.connect('load-changed', self.on_load_changed)
+        self.connect('context-menu', self.on_context_menu)
+
+    def on_load_changed(self, webview, load_event):
+        self._load_finished = load_event == WebKit.LoadEvent.FINISHED
+
+    def on_context_menu(self, *args):
+        return True
 
     def setup_features(self):
-        try:
-            session = WebKit.get_default_session()
-            session.connect('request-queued', self.on_session_request_queued)
-
-            cookie = Soup.CookieJarText(filename=os.path.join(CONFIG_ROOT, 'cookies'))
-            session.add_feature(cookie)
-
-            self._cache = Soup.Cache(cache_dir=os.path.join(CONFIG_ROOT, 'cache'),
-                                     cache_type=Soup.CacheType.SHARED)
-            session.add_feature(self._cache)
-            self._cache.set_max_size(10 * 1024 * 1024)
-            self._cache.load()
-        except Exception, e:
-            log.error("setup_features failed with %s" % e)
+        # The old WebKitGTK session API is not available in WebKit2.
+        return None
 
     def on_session_request_queued(self, session, message):
         message.request_headers.replace('Accept-language', LANG)
@@ -158,19 +187,33 @@ class AppsWebView(WebKit.WebView):
         self.get_settings().set_property('user-agent', user_agent)
 
     @log_func(log)
-    def on_window(self, webview, frame, request, *args):
-        webbrowser.open_new_tab(request.get_uri())
+    def on_window(self, webview, decision, decision_type):
+        if decision_type == WebKit.PolicyDecisionType.NEW_WINDOW_ACTION:
+            request = decision.get_navigation_action().get_request()
+            webbrowser.open_new_tab(request.get_uri())
+            decision.ignore()
+            return True
+        return False
 
     def on_title_changed(self, *args):
-        if self.get_title() and '::' in self.get_title() and self.get_property('load-status') == WebKit.LoadStatus.FINISHED:
+        if self.get_title() and '::' in self.get_title() and self._load_finished:
             parameters = self.get_title().strip().split('::')
             if hasattr(self, parameters[0]):
                 getattr(self, parameters[0])(*parameters[1:])
 
+    def execute_script(self, script):
+        self.run_javascript(script, None, self._on_javascript_finished)
+
+    def _on_javascript_finished(self, webview, result):
+        try:
+            webview.run_javascript_finish(result)
+        except Exception as error:
+            log.debug('JavaScript request failed: %s', error)
+
     @log_func(log)
     def initialize_apps(self, apps_json, *args):
         apps = json.loads(apps_json)
-        for package in apps.keys():
+        for package in list(apps.keys()):
             apps[package] = proxy.is_package_installed(package)
 
         self.execute_script('''
@@ -229,7 +272,7 @@ class AppsWebView(WebKit.WebView):
                 notify.show()
 
                 self.update_action_button(self.UPDATE_ACTION)
-        except Exception, e:
+        except Exception as e:
             log.error(e)
             self.update_sources()
 
@@ -365,7 +408,7 @@ class CateParser(Parser):
 class CategoryView(Gtk.TreeView):
     (CATE_ID,
      CATE_NAME,
-     CATE_DISPLAY) = range(3)
+     CATE_DISPLAY) = list(range(3))
 
     def __init__(self, path):
         GObject.GObject.__init__(self)
@@ -431,8 +474,8 @@ class CategoryView(Gtk.TreeView):
                            self.CATE_DISPLAY, display)
 
     def get_cate_items(self):
-        OTHER = u'other'
-        keys = self.parser.keys()
+        OTHER = 'other'
+        keys = list(self.parser.keys())
         keys.sort()
         if OTHER in keys:
             keys.remove(OTHER)

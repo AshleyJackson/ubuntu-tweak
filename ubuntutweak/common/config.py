@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/env python3
 
 # Ubuntu Tweak - PyGTK based desktop configuration tool
 #
@@ -154,4 +154,4 @@ class TweakSettings:
         return cls.config.get_value_from_key('/desktop/gnome/interface/icon_theme')
 
 if __name__ == '__main__':
-    print Config().get_value_from_key('show_donate_notify')
+    print(Config().get_value_from_key('show_donate_notify'))

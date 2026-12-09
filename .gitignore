@@ -5,6 +5,7 @@ build
 /build/*
 !/build/docker/
 /build/docker/*
+!/build/docker/Dockerfile.py39
 !/build/docker/install-bundle-daemon.sh
 dist
 *.swp

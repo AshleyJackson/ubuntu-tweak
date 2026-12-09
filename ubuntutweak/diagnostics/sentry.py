@@ -5,9 +5,9 @@ import platform
 import sys
 import threading
 import traceback
-import urllib2
+import urllib.request, urllib.error, urllib.parse
 import uuid
-from urlparse import urlsplit
+from urllib.parse import urlsplit
 
 from ubuntutweak.common.consts import VERSION
 from ubuntutweak.common.metadata import get_build_metadata
@@ -38,7 +38,7 @@ def _parse_dsn(dsn):
             'store_url': store_url,
             'project_id': project_id,
         }
-    except Exception, e:
+    except Exception as e:
         log.debug('Invalid Sentry DSN: %s', e)
         return None
 
@@ -86,7 +86,7 @@ class SentryReporter(object):
         }
         if extra:
             safe_extra = {}
-            for k, v in extra.items():
+            for k, v in list(extra.items()):
                 safe_extra[k] = _scrub_text(str(v))
             event['extra'].update(safe_extra)
 
@@ -116,7 +116,7 @@ class SentryReporter(object):
         if not self.enabled:
             return False
         event = self._build_event(exc_info=exc_info, message=message, extra=extra)
-        body = json.dumps(event)
+        body = json.dumps(event).encode('utf-8')
         headers = {
             'Content-Type': 'application/json',
             'User-Agent': 'ubuntu-tweak-sentry/0.1',
@@ -127,14 +127,14 @@ class SentryReporter(object):
 
         def _post():
             try:
-                req = urllib2.Request(self.config['store_url'], data=body, headers=headers)
-                resp = urllib2.urlopen(req, timeout=5)
+                req = urllib.request.Request(self.config['store_url'], data=body, headers=headers)
+                resp = urllib.request.urlopen(req, timeout=5)
                 try:
                     resp.read()
                 finally:
                     resp.close()
                 log.debug('Sentry event sent: %s', event.get('event_id'))
-            except Exception, e:
+            except Exception as e:
                 log.debug('Sentry send failed: %s', e)
 
         t = threading.Thread(target=_post)

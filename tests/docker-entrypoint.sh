@@ -30,12 +30,17 @@ if [[ ! -S /run/dbus/system_bus_socket ]]; then
   dbus-daemon --system --fork --nopidfile
 fi
 
-echo "=== [tests] Python 2 unit suite under Xvfb"
+echo "=== [tests] compile all Python 3 source"
+"$PYENV_ROOT/versions/3.9.25/bin/python" -m compileall -q -f \
+  ubuntu-tweak ubuntutweak tests data/script-worker data/uturl \
+  data/ubuntu-tweak-daemon data/unity-lens-tweak
+
+echo "=== [tests] Python 3.9 unit suite under Xvfb"
 xvfb-run -a -s "-screen 0 1280x1024x24" bash -c '
   eval "$(dbus-launch --sh-syntax --exit-with-session)"
   exec timeout --signal=TERM --kill-after=5s "${UT_TEST_TIMEOUT:-180}" \
-    /usr/bin/python2.7 -m unittest discover -s tests \
+    "$PYENV_ROOT/versions/3.9.25/bin/python" -m unittest discover -s tests \
     -p "${UT_TEST_PATTERN:-test_*.py}"
 '
 
-echo "=== [tests] Python unit suite passed"
+echo "=== [tests] Python 3.9 unit suite passed"

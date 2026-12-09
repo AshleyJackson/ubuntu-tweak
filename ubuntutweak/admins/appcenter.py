@@ -18,7 +18,7 @@
 
 import os
 import json
-import thread
+import _thread
 import logging
 
 from gi.repository import Gtk, GdkPixbuf
@@ -112,7 +112,7 @@ class StatusProvider(object):
     def load_objects_from_parser(self, parser):
         init = self.get_init()
 
-        for key in parser.keys():
+        for key in list(parser.keys()):
             #FIXME because of source id
             if init:
                 self._data['apps'][key] = {}
@@ -124,7 +124,7 @@ class StatusProvider(object):
                     self._data['apps'][key]['read'] = False
                     self._data['apps'][key]['cate'] = parser.get_category(key)
 
-        if init and parser.keys():
+        if init and list(parser.keys()):
             self.set_init(False)
 
         self.save()
@@ -137,7 +137,7 @@ class StatusProvider(object):
         return i
 
     def load_category_from_parser(self, parser):
-        for cate in parser.keys():
+        for cate in list(parser.keys()):
             id = parser.get_id(cate)
             if self._is_init:
                 self._data['cates'][id] = 0
@@ -205,7 +205,7 @@ class AppView(Gtk.TreeView):
      COLUMN_DISPLAY,
      COLUMN_CATE,
      COLUMN_TYPE,
-    ) = range(8)
+    ) = list(range(8))
 
     def __init__(self):
         GObject.GObject.__init__(self)
@@ -327,7 +327,7 @@ class AppView(Gtk.TreeView):
             self._status.load_objects_from_parser(app_parser)
 
         if not apps:
-            apps = app_parser.keys()
+            apps = list(app_parser.keys())
 
         for pkgname in apps:
             category = app_parser.get_category(pkgname)
@@ -340,7 +340,7 @@ class AppView(Gtk.TreeView):
                     continue
                 appname = package.get_name()
                 desc = app_parser.get_summary(pkgname)
-            except Exception, e:
+            except Exception as e:
                 # Confirm the invalid package isn't in the count
                 # But in the future, Ubuntu Tweak should display the invalid package too
                 if self._status and not self._status.get_read_status(pkgname):
@@ -454,7 +454,7 @@ class CheckUpdateDialog(ProcessDialog):
         self.set_dialog_lable(_('Checking update...'))
 
     def run(self):
-        thread.start_new_thread(self.process_data, ())
+        _thread.start_new_thread(self.process_data, ())
         GObject.timeout_add(100, self.on_timeout)
         return super(CheckUpdateDialog, self).run()
 
@@ -531,7 +531,7 @@ class AppCenter(TweakModule):
         UPDATE_SETTING.set_value(False)
         UPDATE_SETTING.connect_notify(self.on_have_update, data=None)
 
-        thread.start_new_thread(self.check_update, ())
+        _thread.start_new_thread(self.check_update, ())
         GObject.timeout_add(60000, self.update_timestamp)
 
         self.add_start(self.main_vbox)
@@ -564,7 +564,7 @@ class AppCenter(TweakModule):
             return utdata.check_update_function(self.url, APPCENTER_ROOT, \
                                             UPDATE_SETTING, VERSION_SETTING, \
                                             auto=True)
-        except Exception, error:
+        except Exception as error:
             log.error(error)
 
     def on_app_selection(self, widget, data=None):

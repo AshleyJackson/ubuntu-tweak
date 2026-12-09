@@ -40,14 +40,14 @@ log = logging.getLogger('PreferencesDialog')
 class PreferencesDialog(GuiBuilder):
     (CLIP_CHECK,
      CLIP_ICON,
-     CLIP_NAME) = range(3)
+     CLIP_NAME) = list(range(3))
 
     (TWEAKS_CHECK,
      TWEAKS_ICON,
-     TWEAKS_NAME) = range(3)
+     TWEAKS_NAME) = list(range(3))
 
     (JANITOR_CHECK,
-     JANITOR_NAME) = range(2)
+     JANITOR_NAME) = list(range(2))
 
     page_dict = {'overview': 0,
                  'tweaks': 1,
@@ -184,7 +184,7 @@ class PreferencesDialog(GuiBuilder):
         updater = GitHubUpdater(channel=channel)
         try:
             info = updater.check()
-        except Exception, e:
+        except Exception as e:
             ErrorDialog(title=_('Update check failed'),
                         message=str(e)).launch()
             return
@@ -201,7 +201,7 @@ class PreferencesDialog(GuiBuilder):
                     updater.download(info)
                     ErrorDialog(title=_('Update downloaded'),
                                 message=_('Update asset downloaded and verified. Extract/install it manually for safety.')).launch()
-                except Exception, e:
+                except Exception as e:
                     ErrorDialog(title=_('Update failed'),
                                 message=str(e)).launch()
         else:
@@ -353,7 +353,7 @@ class PreferencesDialog(GuiBuilder):
                                     ClipClass.get_pixbuf(),
                                     ClipClass.get_name()))
 
-        for name, ClipClass in loader.module_table.items():
+        for name, ClipClass in list(loader.module_table.items()):
             if name not in clips:
                 self.clip_model.append((False,
                                         ClipClass.get_pixbuf(),
@@ -367,7 +367,7 @@ class PreferencesDialog(GuiBuilder):
         model = getattr(self, '%s_model' % feature)
         model.clear()
 
-        for name, klass in loader.module_table.items():
+        for name, klass in list(loader.module_table.items()):
             if klass.get_pixbuf():
                 model.append((name in module_list,
                               klass.get_pixbuf(),

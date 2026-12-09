@@ -1,38 +1,36 @@
-#!/usr/bin/python
+#!/usr/bin/env python3
 
-import pygtk
-pygtk.require('2.0')
-import gtk
+from gi.repository import Gtk
 
 class HelloWorld:
     def __init__(self):
-        self.window = gtk.Window(gtk.WINDOW_TOPLEVEL)
+        self.window = Gtk.Window()
         self.window.set_border_width(10)
     
         self.window.connect("delete_event", self.delete_event)
         self.window.connect("destroy", self.destroy)
     
-        self.button = gtk.Button("Hello World")
+        self.button = Gtk.Button(label="Hello World")
         self.button.connect("clicked", self.hello)
-        self.button.connect_object("clicked", gtk.Widget.destroy, self.window)
+        self.button.connect("clicked", lambda widget: self.window.destroy())
     
         self.window.add(self.button)
         self.window.show_all()
 
     def hello(self, widget):
-        print 'Hello World'
+        print('Hello World')
 
     def delete_event(self, widget, event, data=None):
-        print "delete event occurred"
+        print("delete event occurred")
 
         return False
 
     def destroy(self, widget, data=None):
-        print "destroy signal occurred"
-        gtk.main_quit()
+        print("destroy signal occurred")
+        Gtk.main_quit()
 
     def main(self):
-        gtk.main()
+        Gtk.main()
 
 if __name__ == "__main__":
     hello = HelloWorld()

@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/env python3
 
 # Ubuntu Tweak - PyGTK based desktop configuration tool
 #
@@ -78,7 +78,7 @@ class TaskView(gtk.TreeView):
      COLUMN_TASK,
      COLUMN_NAME,
      COLUMN_DESC,
-    ) = range(4)
+    ) = list(range(4))
 
     def __init__(self):
         gtk.TreeView.__init__(self)
@@ -200,7 +200,7 @@ class TaskView(gtk.TreeView):
                 PACKAGE_WORKER.update_apt_cache(True)
                 self.update_model()
 
-        print self.model.get_value(iter, self.COLUMN_ACTION)
+        print(self.model.get_value(iter, self.COLUMN_ACTION))
 
         self.unset_busy()
 

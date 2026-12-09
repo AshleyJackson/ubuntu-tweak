@@ -150,7 +150,7 @@ class Misc(TweakModule):
 
     def get_pointer_id(self):
         pointer_ids = []
-        id_pattern = re.compile('id=(\d+)')
+        id_pattern = re.compile(r'id=(\d+)')
         for line in os.popen('xinput list').read().split('\n'):
             if 'id=' in line and \
                'pointer' in line and \
@@ -209,7 +209,7 @@ class Misc(TweakModule):
         string = 'pointer = %s' % map
 
         if os.path.exists(xmodmap):
-            pattern = re.compile('pointer = ([\d\s]+)')
+            pattern = re.compile(r'pointer = ([\d\s]+)')
             data = open(xmodmap).read()
             match = pattern.search(data)
             if match:

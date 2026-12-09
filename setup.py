@@ -4,6 +4,7 @@ from ubuntutweak import __version__
 
 setup(name='ubuntu-tweak',
       version=__version__,
+      python_requires='>=3.9',
       description='magic tool to configure Ubuntu',
       author='TualatriX',  
       author_email='tualatrix@gmail.com',

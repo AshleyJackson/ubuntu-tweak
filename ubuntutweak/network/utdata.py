@@ -1,11 +1,11 @@
 import os
 import random
-import urllib
+import urllib.request, urllib.parse, urllib.error
 import time
 import datetime
 
 from gettext import ngettext
-from urlparse import urljoin
+from urllib.parse import urljoin
 
 from ubuntutweak.common.consts import install_ngettext
 from ubuntutweak.utils.tar import TarFile
@@ -83,7 +83,7 @@ def get_last_synced(folder):
         return _('Never')
 
 def check_update_function(url, folder, update_setter, version_setter, auto):
-    remote_version = urllib.urlopen(url).read()
+    remote_version = urllib.request.urlopen(url).read().decode('ascii').strip()
     if remote_version.isdigit():
         local_version = get_local_timestamp(folder)
 

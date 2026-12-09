@@ -1,6 +1,6 @@
 import os
 import json
-import urllib
+import urllib.request, urllib.parse, urllib.error
 
 from ubuntutweak.common import consts
 
@@ -24,7 +24,7 @@ class Parser(dict):
 
     def get_by_lang(self, key, field):
         value = self[key][field]
-        if consts.LANG in value.keys():
+        if consts.LANG in list(value.keys()):
             return value[consts.LANG]
         else:
             return value['raw']

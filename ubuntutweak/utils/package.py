@@ -2,11 +2,6 @@ import logging
 
 import apt
 import apt_pkg
-import aptdaemon.client
-import aptdaemon.errors
-
-from aptdaemon.enums import *
-from aptdaemon.gtk3widgets import AptErrorDialog, AptProgressDialog, AptConfirmDialog
 
 from gi.repository import Gtk, Gdk
 
@@ -17,8 +12,20 @@ from ubuntutweak.common.debug import log_func
 
 log = logging.getLogger('package')
 
+try:
+    import aptdaemon.client
+    import aptdaemon.errors
+    from aptdaemon.enums import *
+    from aptdaemon.gtk3widgets import (
+        AptErrorDialog, AptProgressDialog, AptConfirmDialog)
+except ImportError:
+    aptdaemon = None
+    AptErrorDialog = AptProgressDialog = AptConfirmDialog = None
+    EXIT_FAILED = 'exit-failed'
+    ERROR_UNKNOWN = 'unknown'
 
-class NewAptProgressDialog(AptProgressDialog):
+
+class NewAptProgressDialog(AptProgressDialog or Gtk.Dialog):
     def run(self, attach=False, close_on_finished=True, show_error=True,
             reply_handler=None, error_handler=None):
         """Run the transaction and show the progress in the dialog.
@@ -32,7 +39,7 @@ class NewAptProgressDialog(AptProgressDialog):
         """
         try:
             self._run(attach, close_on_finished, show_error, error_handler)
-        except Exception, error:
+        except Exception as error:
             if error_handler:
                 error_handler(error)
             else:
@@ -54,7 +61,7 @@ class NewAptProgressDialog(AptProgressDialog):
             try:
                 deferred = self._transaction.run()
                 yield deferred
-            except Exception, error:
+            except Exception as error:
                 error_handler(error)
                 self._transaction.emit('finished', '')
                 yield deferred
@@ -86,7 +93,15 @@ class AptWorker(object):
         self.finish_handler = finish_handler
         if error_handler:
             self._on_error = error_handler
-        self.ac = aptdaemon.client.AptClient()
+        if aptdaemon is None:
+            self.ac = None
+        else:
+            self.ac = aptdaemon.client.AptClient()
+
+    def _report_unavailable(self):
+        log.warning(
+            'Package transactions are unavailable because aptdaemon is not installed')
+        return None
 
     @log_func(log)
     def _simulate_trans(self, trans):
@@ -120,15 +135,19 @@ class AptWorker(object):
 
     @post_ui
     def _on_error(self, error):
+        if aptdaemon is None:
+            log.error('Package transaction failed: %s', error)
+            return
+
         try:
             raise error
         except aptdaemon.errors.NotAuthorizedError:
             log.debug("aptdaemon.errors.NotAuthorizedError")
             # Silently ignore auth failures
             return
-        except aptdaemon.errors.TransactionFailed, error:
+        except aptdaemon.errors.TransactionFailed as error:
             log.error("TransactionFailed: %s" % error)
-        except Exception, error:
+        except Exception as error:
             log.error("TransactionFailed with unknown error: %s" % error)
             error = aptdaemon.errors.TransactionFailed(ERROR_UNKNOWN,
                                                        str(error))
@@ -137,23 +156,31 @@ class AptWorker(object):
         dia.hide()
 
     def update_cache(self, *args):
+        if self.ac is None:
+            return self._report_unavailable()
         return self.ac.update_cache(reply_handler=self._run_transaction,
                                     error_handler=self._on_error)
 
     @log_func(log)
     def install_packages(self, packages, *args):
+        if self.ac is None:
+            return self._report_unavailable()
         self.ac.install_packages(packages,
                                  reply_handler=self._simulate_trans,
                                  error_handler=self._on_error)
 
     @log_func(log)
     def remove_packages(self, packages, *args):
+        if self.ac is None:
+            return self._report_unavailable()
         self.ac.remove_packages(packages,
                                 reply_handler=self._simulate_trans,
                                 error_handler=self._on_error)
 
     @log_func(log)
     def downgrade_packages(self, packages, *args):
+        if self.ac is None:
+            return self._report_unavailable()
         self.ac.commit_packages([], [], [], [], [], packages,
                                 reply_handler=self._simulate_trans,
                                 error_handler=self._on_error)
@@ -162,7 +189,7 @@ class AptWorker(object):
     def get_cache(self):
         try:
             self.update_apt_cache()
-        except Exception, e:
+        except Exception as e:
             self.is_apt_broken = True
             self.apt_broken_message = e
             log.error("Error happened when get_cache(): %s" % str(e))

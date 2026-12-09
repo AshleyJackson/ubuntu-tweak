@@ -2,8 +2,8 @@
 
 import os
 import json
-import thread
-import urllib2
+import _thread
+import urllib.request, urllib.error, urllib.parse
 import logging
 
 from gi.repository import Notify, GLib, Gtk, Gdk, GdkPixbuf
@@ -55,7 +55,7 @@ class LovewallpaperHD(TweakModule):
             self.load_imageview()
             self.add_start(self.image_view, False, False, 0)
             self.add_start(lucky_button, False, False, 0)
-        except Exception, e:
+        except Exception as e:
             link_label.set_markup('Network issue happened when visiting <a href="http://www.lovebizhi.com/linux">%s</a>. Please check if you can access the website.' % self.__title__)
         finally:
             self.add_start(link_label, False, False, 0)
@@ -69,7 +69,7 @@ class LovewallpaperHD(TweakModule):
         self.image_list = self.jsonman.create_tryluck()
 
         for image in self.image_list:
-            thread.start_new_thread(self.add_image, (image,))
+            _thread.start_new_thread(self.add_image, (image,))
 
     def on_size_allocate(self, width, allocation):
         if allocation.width > 0:
@@ -77,7 +77,7 @@ class LovewallpaperHD(TweakModule):
 
     def add_image(self, image):
         gtkimage = Gtk.Image()
-        response = urllib2.urlopen(image.small)
+        response = urllib.request.urlopen(image.small)
 
         loader = GdkPixbuf.PixbufLoader()
         loader.write(response.read())
@@ -123,7 +123,7 @@ class JsonMan:
 
     def get_json(self):
         json_init_url = "http://partner.lovebizhi.com/ubuntutweak.php?width=" + self.screen_width + "&height=" + self.screen_height
-        fd = urllib2.urlopen(json_init_url, timeout=10).read().decode("utf-8")
+        fd = urllib.request.urlopen(json_init_url, timeout=10).read().decode("utf-8")
         self.index = json.loads(fd)
 
     def create_tryluck(self):

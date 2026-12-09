@@ -12,7 +12,6 @@ import gobject
 import logging
 import webbrowser
 
-from new import classobj
 
 from ubuntutweak import system
 from ubuntutweak.utils import icon
@@ -20,9 +19,6 @@ from ubuntutweak.common.consts import DATA_DIR
 from ubuntutweak.common.debug import run_traceback
 
 log = logging.getLogger('ModuleLoader')
-
-def module_cmp(m1, m2):
-    return cmp(m1.get_title(), m2.get_title())
 
 class ModuleKeyError(Exception):
     pass
@@ -39,7 +35,7 @@ class ModuleLoader:
                     log.debug("Try to load module: %s" % module)
                     try:
                         package = __import__('.'.join([__name__, module]), fromlist=['modules'])
-                    except Exception, e:
+                    except Exception as e:
                         Broken = create_broken_module_class(module)
                         self.module_table['broken'].append(Broken)
                         self.id_table['Broken%s' % module.title()] = Broken
@@ -53,8 +49,8 @@ class ModuleLoader:
             package = __import__('.'.join([folder, module]))
             self.do_module_import(package, module)
 
-        for k in self.module_table.keys():
-            self.module_table[k].sort(module_cmp)
+        for k in list(self.module_table.keys()):
+            self.module_table[k].sort(key=lambda module: module.get_title())
 
     def do_module_import(self, package, module):
         for k, v in inspect.getmembers(getattr(package, module)):
@@ -68,7 +64,7 @@ class ModuleLoader:
         if k not in ('TweakModule', 'proxy') and hasattr(v, '__utmodule__'):
             if self.is_supported_desktop(v.__desktop__) and v.__utactive__:
                 key = v.__category__
-                if self.module_table.has_key(key):
+                if key in self.module_table:
                     self.module_table[key].append(v)
                 else:
                     self.module_table[key] = [v]
@@ -79,13 +75,13 @@ class ModuleLoader:
         return self.module_table.get(category, [])
 
     def get_module(self, id):
-        if not self.id_table.has_key(id):
+        if id not in self.id_table:
             raise ModuleKeyError('No module with id "%s"' % id)
         else:
             return self.id_table[id]
 
     def get_all_module(self):
-        return self.id_table.values()
+        return list(self.id_table.values())
 
     def is_supported_desktop(self, desktop_name):
         if desktop_name:
@@ -140,7 +136,7 @@ class TweakModule(gtk.VBox):
                     name = gtk.Buildable.get_name(o)
                     setattr(self, name, o)
                 else:
-                    print >>sys.stderr, "WARNING: can not get name for '%s'" % o
+                    print("WARNING: can not get name for '%s'" % o, file=sys.stderr)
 
     def add_start(self, child, expand=True, fill=True, padding=0):
         self.inner_vbox.pack_start(child, expand, fill, padding)
@@ -263,11 +259,12 @@ def show_error_page():
     return align
 
 def create_broken_module_class(name):
-    return classobj('Broken%s' % name.title(),
-                    (BrokenModule,),
-                    {'__name__': name,
-                     '__title__': name,
-                     'error_view': run_traceback('error', textview_only=True)})
+    module_name = 'Broken%s' % name.title()
+    return type(module_name,
+                (BrokenModule,),
+                {'__module__': __name__,
+                 '__title__': name,
+                 'error_view': run_traceback('error', textview_only=True)})
 
 class BrokenModule(TweakModule):
     __icon__ = 'gtk-dialog-error'
@@ -276,11 +273,11 @@ class BrokenModule(TweakModule):
         super(BrokenModule, self).__init__('brokenmodule.ui')
 
         if '/etc/apt/apt.conf.d' in self.get_error():
-            p = re.compile('(/etc/apt/apt.conf.d/[\w-]+)')
+            p = re.compile(r'(/etc/apt/apt.conf.d/[\w-]+)')
             broken_file = p.findall(self.get_error())[0]
             self.message_label.set_text(_("Ubuntu Tweak has detected that your apt configuration is broken.\nTry to fix by following steps:\n\n\t1. Open your terminal\n\t2. Run the commands to fix:\n\n\t\tsudo chmod 644 %(broken_file)s\n\t\tsudo chown root:root %(broken_file)s\n\nOr you can submit the Error Message to the developer for help:" % {'broken_file': broken_file}))
         elif '/etc/apt/sources.list.d/' in self.get_error():
-            p = re.compile('(/etc/apt/sources.list.d/[\w-]+)')
+            p = re.compile(r'(/etc/apt/sources.list.d/[\w-]+)')
             broken_file = p.findall(self.get_error())[0]
 
             self.message_label.set_text(_("Ubuntu Tweak has detected that your apt list file is broken.\nTry to fix by following steps:\n\n\t1. Open your terminal\n\t2. Run the command to open apt list file:\n\n\t\tsudo gedit %s\n\n\t3. Edit the list to make it correctly\n\nOr you can submit the Error Message to the developer for help:" % broken_file))

@@ -1,7 +1,10 @@
+import logging
 import unittest
+from io import StringIO
 
 from gi.repository import Gtk
 from ubuntutweak.factory import WidgetFactory
+from ubuntutweak.settings import compizsettings
 
 class TestConfigSettings(unittest.TestCase):
     def test_widget_factory(self):
@@ -42,6 +45,77 @@ class TestConfigSettings(unittest.TestCase):
         self.assertFalse(user_indicator_label)
         self.assertFalse(user_menu_switch)
         self.assertFalse(reset_button)
+
+    def test_unavailable_compiz_backend_skips_widget_without_error_log(self):
+        stream = StringIO()
+        handler = logging.StreamHandler(stream)
+        handler.setLevel(logging.ERROR)
+        factory_logger = logging.getLogger('factory')
+        factory_logger.addHandler(handler)
+        original_is_compiz_available = compizsettings.is_compiz_available
+        compizsettings.is_compiz_available = lambda: False
+        try:
+            label, setting, reset = WidgetFactory.create(
+                'Switch',
+                label='HUD',
+                key='unityshell.show_hud',
+                backend='compiz',
+                enable_reset=True)
+        finally:
+            compizsettings.is_compiz_available = original_is_compiz_available
+            factory_logger.removeHandler(handler)
+
+        self.assertFalse(label)
+        self.assertFalse(setting)
+        self.assertFalse(reset)
+        self.assertEqual('', stream.getvalue())
+
+    def test_missing_compiz_plugin_skips_widget_without_error_log(self):
+        stream = StringIO()
+        handler = logging.StreamHandler(stream)
+        handler.setLevel(logging.ERROR)
+        factory_logger = logging.getLogger('factory')
+        factory_logger.addHandler(handler)
+        original_is_available = compizsettings.CompizPlugin.__dict__[
+            'is_available']
+        compizsettings.CompizPlugin.is_available = classmethod(
+            lambda cls, name, setting: False)
+        try:
+            label, setting, reset = WidgetFactory.create(
+                'Switch',
+                label='Unity HUD',
+                key='unityshell.show_hud',
+                backend='compiz',
+                enable_reset=True)
+        finally:
+            compizsettings.CompizPlugin.is_available = original_is_available
+            factory_logger.removeHandler(handler)
+
+        self.assertFalse(label)
+        self.assertFalse(setting)
+        self.assertFalse(reset)
+        self.assertEqual('', stream.getvalue())
+
+    def test_missing_gsettings_schema_skips_widget_without_error_log(self):
+        stream = StringIO()
+        handler = logging.StreamHandler(stream)
+        handler.setLevel(logging.ERROR)
+        factory_logger = logging.getLogger('factory')
+        factory_logger.addHandler(handler)
+        try:
+            label, setting, reset = WidgetFactory.create(
+                'ComboBox',
+                label='Dash size',
+                key='com.canonical.Unity.form-factor',
+                backend='gsettings',
+                enable_reset=True)
+        finally:
+            factory_logger.removeHandler(handler)
+
+        self.assertFalse(label)
+        self.assertFalse(setting)
+        self.assertFalse(reset)
+        self.assertEqual('', stream.getvalue())
 
 if __name__ == '__main__':
     unittest.main()

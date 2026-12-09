@@ -1,17 +1,18 @@
-# Test Suite
+# Python 3.9 Test Suite
 
 ## Run the legacy unit tests in Docker
 
-The application targets Python 2.7 and GTK 3. The test image reuses the
-Trusty-compatible builder environment instead of requiring those obsolete
-packages on the host:
+The app and bundle now target Python 3.9. The test image reuses the Debian
+Bullseye builder environment so its GTK, D-Bus, apt, and Compiz bindings match
+the Python 3.9 ABI. Debian Bullseye packages are read from a fixed Debian
+snapshot because that release has left regular security support:
 
 ```bash
 bash tests/run-docker-tests.sh
 ```
 
-The script builds `build/docker/Dockerfile.trusty`, builds `tests/Dockerfile`,
-then runs the Python 2 test suite under Xvfb with isolated GSettings, GConf,
+The script builds `build/docker/Dockerfile.py39`, builds `tests/Dockerfile`,
+then runs the Python 3.9 test suite under Xvfb with isolated GSettings, GConf,
 and home-directory fixtures. Interactive module navigation is kept out of the
 headless unit run; the fresh-bundle smoke test exercises real GUI startup and
 checks actual window geometry. The script builds the bundle and runs that
@@ -20,11 +21,11 @@ builder image:
 
 ```bash
 UBUNTU_TWEAK_TEST_SKIP_BUILDER_BUILD=1 \
-  UBUNTU_TWEAK_TEST_BUILDER_IMAGE=ut-build:14.04 \
+  UBUNTU_TWEAK_TEST_BUILDER_IMAGE=ut-build:3.9 \
   bash tests/run-docker-tests.sh
 ```
 
-The nightly workflow runs the unit suite after building the Trusty builder
+The nightly workflow runs the unit suite after building the Python 3.9 builder
 image, then runs `build/docker/smoke-test.sh` on its release `.run` artifact.
 That smoke test covers imports, daemon install/activation, icon fallbacks,
 window geometry, and GUI startup.

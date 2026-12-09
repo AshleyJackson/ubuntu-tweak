@@ -45,7 +45,7 @@ class DbusProxy:
     try:
         __system_bus = dbus.SystemBus()
         __object = __system_bus.get_object('com.ubuntu_tweak.daemon', '/com/ubuntu_tweak/daemon')
-    except Exception, e:
+    except Exception as e:
         log.error(e)
         __object = None
 
@@ -53,7 +53,7 @@ class DbusProxy:
         global SHOWED
         try:
             return self.__object.get_dbus_method(name, dbus_interface=self.INTERFACE)
-        except Exception, e:
+        except Exception as e:
             log.error(e)
             if not SHOWED:
                 SHOWED = True
@@ -67,4 +67,4 @@ class DbusProxy:
 proxy = DbusProxy()
 
 if __name__ == '__main__':
-    print proxy
+    print(proxy)

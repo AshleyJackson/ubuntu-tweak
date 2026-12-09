@@ -3,7 +3,7 @@ import shutil
 import tarfile
 import tempfile
 import unittest
-from cStringIO import StringIO
+from io import BytesIO
 
 from ubuntutweak.utils.tar import ThemeFile
 
@@ -29,7 +29,7 @@ class TestThemeFile(unittest.TestCase):
         try:
             member = tarfile.TarInfo(member_name)
             member.size = len(contents)
-            archive.addfile(member, StringIO(contents))
+            archive.addfile(member, BytesIO(contents.encode('utf-8')))
         finally:
             archive.close()
 

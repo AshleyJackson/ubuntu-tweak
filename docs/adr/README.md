@@ -14,6 +14,7 @@ has been eliminated.
 | [0006](0006-semantic-icon-fallbacks.md) | Resolve missing icons through aliases and bundled artwork |
 | [0007](0007-fixed-main-window-size.md) | Fix the main window at 800×600 |
 | [0008](0008-modern-host-smoke-test.md) | Smoke-test the actual bundle on a modern host before publishing |
+| [0009](0009-python-3-9-runtime.md) | Make Python 3.9 the application and bundle minimum |
 
 When a decision changes, add a new ADR that supersedes the earlier record.
 Avoid rewriting an accepted ADR to make history appear different.

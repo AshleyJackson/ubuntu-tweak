@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Run inside ubuntu:14.04 container. Builds a self-contained-ish bundle tarball.
-# "Self-contained" here means: pyenv python2.7 + venv + app code + data + python deps + launchers
+# Run inside the Python 3.9 builder container. Builds a self-contained-ish bundle tarball.
+# "Self-contained" here means: pyenv Python 3.9 + app code + data + Python deps + launchers
 # bundled together; system GI/GTK/dbus libs are also copied in for portability on linux x86_64.
 
 OUT=${1:-/out}
@@ -10,9 +10,8 @@ BUNDLE_NAME=${BUNDLE_NAME:-ubuntu-tweak-bundle}
 BINARY_NAME=${BINARY_NAME:-ubuntu-tweak}
 BUNDLE="$OUT/$BUNDLE_NAME"
 ROOT=/opt/bundle-root
-VENV=/opt/venv
 PYENV_ROOT=/opt/pyenv
-PYVER=2.7.18
+PYVER=3.9.25
 
 rm -rf "$BUNDLE"
 mkdir -p "$BUNDLE"/{bin,lib,libexec,share,python,env}
@@ -20,9 +19,6 @@ mkdir -p "$BUNDLE"/{bin,lib,libexec,share,python,env}
 echo ">>> copying pyenv python"
 mkdir -p "$BUNDLE/pyenv"
 cp -a "$PYENV_ROOT/versions/$PYVER" "$BUNDLE/pyenv/$PYVER"
-
-echo ">>> copying venv"
-cp -a "$VENV" "$BUNDLE/venv"
 
 echo ">>> copying app install prefix"
 # setup.py installed into /opt/bundle-root/usr
@@ -40,12 +36,36 @@ cp -a /src/data "$BUNDLE/app/"
 cp -a /src/ubuntu-tweak "$BUNDLE/app/ubuntu-tweak"
 cp -a /src/setup.py /src/setup.cfg /src/README /src/COPYING "$BUNDLE/app/" 2>/dev/null || true
 
+echo ">>> copying WebKitGTK helper processes"
+WEBKIT_HELPER_SRC=/usr/lib/x86_64-linux-gnu/webkit2gtk-4.0
+WEBKIT_HELPER_DIR="$BUNDLE/app/webkit2gtk-4.0"
+for helper in WebKitNetworkProcess WebKitWebProcess; do
+  if [ ! -x "$WEBKIT_HELPER_SRC/$helper" ]; then
+    echo "!!! missing required WebKit helper: $WEBKIT_HELPER_SRC/$helper"
+    exit 1
+  fi
+done
+mkdir -p "$WEBKIT_HELPER_DIR"
+cp -a "$WEBKIT_HELPER_SRC/." "$WEBKIT_HELPER_DIR/"
+mkdir -p "$WEBKIT_HELPER_DIR/real"
+for helper_path in "$WEBKIT_HELPER_DIR"/WebKit*Process; do
+  [ -f "$helper_path" ] || continue
+  helper_name=$(basename "$helper_path")
+  mv "$helper_path" "$WEBKIT_HELPER_DIR/real/$helper_name"
+  cat > "$helper_path" <<WRAPPER
+#!/bin/sh
+set -eu
+HERE="\$(CDPATH= cd -- "\$(dirname -- "\$0")" && pwd)"
+export LD_LIBRARY_PATH="\$HERE/../../lib64\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
+exec "\$HERE/real/$helper_name" "\$@"
+WRAPPER
+  chmod 0755 "$helper_path"
+done
+
 echo ">>> copying system python packages"
-# Copy everything python-gi/dbus/apt/aptdaemon/... installed, including the
-# top-level extension modules (_dbus_bindings.so, apt_inst.so, ...) that sit
-# beside their packages. Packaging-only tools are left out because sys-python
-# precedes the venv on PYTHONPATH and would shadow its newer setuptools.
-SYS_DIST=/usr/lib/python2.7/dist-packages
+# Copy Python 3 packages and their top-level extension modules. They are built
+# for the matching CPython 3.9 ABI in the pinned Debian Bullseye builder.
+SYS_DIST=/usr/lib/python3/dist-packages
 mkdir -p "$BUNDLE/sys-python"
 for p in "$SYS_DIST"/*; do
   case "$(basename "$p")" in
@@ -53,20 +73,30 @@ for p in "$SYS_DIST"/*; do
   esac
   cp -rL "$p" "$BUNDLE/sys-python/"
 done
-for m in dbus _dbus_bindings _dbus_glib_bindings apt apt_pkg apt_inst aptsources aptdaemon defer gi cairo lxml xdg; do
+for m in dbus _dbus_bindings _dbus_glib_bindings apt apt_pkg apt_inst aptsources defer gi cairo lxml xdg ccm compizconfig; do
   if ! compgen -G "$BUNDLE/sys-python/$m*" >/dev/null; then echo "!!! missing python module $m"; exit 1; fi
 done
 
 echo ">>> copying typelibs and gsettings schemas"
 mkdir -p "$BUNDLE/usr/lib/girepository-1.0" "$BUNDLE/usr/share/glib-2.0/schemas"
+mkdir -p "$BUNDLE/usr/share/locale"
 cp -a /usr/lib/girepository-1.0/*.typelib "$BUNDLE/usr/lib/girepository-1.0/" 2>/dev/null || true
 cp -a /usr/lib/x86_64-linux-gnu/girepository-1.0/*.typelib "$BUNDLE/usr/lib/girepository-1.0/" 2>/dev/null || true
-cp -a /usr/share/glib-2.0/schemas/* "$BUNDLE/usr/share/glib-2.0/schemas/" 2>/dev/null || true
+# Keep desktop schemas on the host: the builder's old copies otherwise mask
+# newer system keys when GLib searches the bundle before system schema sources.
+install -m 0644 /src/data/com.ubuntu-tweak.tweak.gschema.xml \
+  "$BUNDLE/usr/share/glib-2.0/schemas/com.ubuntu-tweak.tweak.gschema.xml"
+for po in /src/po/*.po; do
+  language=$(basename "$po" .po)
+  mkdir -p "$BUNDLE/usr/share/locale/$language/LC_MESSAGES"
+  msgfmt "$po" -o \
+    "$BUNDLE/usr/share/locale/$language/LC_MESSAGES/ubuntu-tweak.mo"
+done
 glib-compile-schemas "$BUNDLE/usr/share/glib-2.0/schemas"
 
 echo ">>> copying GTK/GIO plugins"
-# The host's pixbuf loaders, GIO modules and GTK input methods are built for its
-# much newer GLib/GTK and crash or fail to load in Trusty's; ship Trusty's own.
+# The host's pixbuf loaders, GIO modules and GTK input methods can mismatch the
+# bundled GTK stack; ship the builder's copies.
 ARCHLIB=/usr/lib/x86_64-linux-gnu
 mkdir -p "$BUNDLE/usr/lib/gdk-pixbuf-2.0/loaders" "$BUNDLE/usr/lib/gio/modules" "$BUNDLE/libexec"
 cp -a "$ARCHLIB"/gdk-pixbuf-2.0/2.10.0/loaders/*.so "$BUNDLE/usr/lib/gdk-pixbuf-2.0/loaders/"
@@ -103,7 +133,9 @@ while IFS= read -r -d '' elf; do
     seen[$base]=1
     cp -L "$lib" "$BUNDLE/lib64/$base"
   done < <(LD_LIBRARY_PATH="$BUNDLE/lib64" ldd "$elf" 2>/dev/null || true)
-done < <(find "$BUNDLE/pyenv" "$BUNDLE/venv" "$BUNDLE/sys-python" "$BUNDLE/usr/lib" "$BUNDLE/libexec" -type f \( -name '*.so' -o -name '*.so.*' -o -perm -u+x \) -print0)
+done < <(find "$BUNDLE/pyenv" "$BUNDLE/sys-python" "$BUNDLE/usr/lib" \
+          "$BUNDLE/libexec" "$WEBKIT_HELPER_DIR" -type f \
+          \( -name '*.so' -o -name '*.so.*' -o -perm -u+x \) -print0)
 # GI dlopens each typelib's shared-library by soname, so ldd never sees them;
 # the names are stored in the typelib itself (comma-separated when several).
 gi_libs=$(for t in "$BUNDLE"/usr/lib/girepository-1.0/*.typelib; do strings -a "$t"; done \
@@ -113,7 +145,7 @@ for lib in $gi_libs; do
   host_lib "$lib" && continue
   if [ -z "${seen[$lib]:-}" ]; then
     # No early exit in awk: under pipefail a SIGPIPE'd ldconfig fails the script.
-    src=$(ldconfig -p | awk -v l="$lib" '$1==l && /x86-64/ && !s {s=$NF} END {print s}')
+    src=$(/sbin/ldconfig -p | awk -v l="$lib" '$1==l && /x86-64/ && !s {s=$NF} END {print s}')
     [ -n "$src" ] || { echo "!!! cannot find $lib"; exit 1; }
     cp -L "$src" "$BUNDLE/lib64/$lib"; seen[$lib]=1
     while IFS= read -r dep; do
@@ -123,6 +155,46 @@ for lib in $gi_libs; do
   fi
 done
 [ "$missing" = 0 ] || { echo "!!! unresolved libraries above"; exit 1; }
+
+echo ">>> relocating WebKitGTK helper process path"
+WEBKIT_LIBRARY=$(find "$BUNDLE/lib64" -maxdepth 1 -type f \
+  -name 'libwebkit2gtk-4.0.so.37*' -print -quit)
+[ -n "$WEBKIT_LIBRARY" ] || {
+  echo "!!! bundled libwebkit2gtk-4.0.so.37 not found"
+  exit 1
+}
+"$PYENV_ROOT/versions/$PYVER/bin/python" - \
+  "$WEBKIT_LIBRARY" \
+  "/usr/lib/x86_64-linux-gnu/webkit2gtk-4.0" \
+  "././webkit2gtk-4.0" <<'PY'
+import os
+import sys
+
+library, old_path, new_path = sys.argv[1:]
+old = old_path.encode('ascii')
+new = new_path.encode('ascii')
+if len(new) > len(old):
+    raise SystemExit('relocated WebKit path is longer than the compiled path')
+
+with open(library, 'rb') as stream:
+    original = stream.read()
+needle = old + b'\0'
+count = original.count(needle)
+if count < 1:
+    raise SystemExit('compiled WebKit helper path was not found in ' + library)
+
+replacement = new + (b'\0' * (len(old) - len(new) + 1))
+patched = original.replace(needle, replacement)
+if len(patched) != len(original) or patched.count(replacement) != count:
+    raise SystemExit('WebKit helper path patch failed its length/count checks')
+if patched[:4] != b'\x7fELF':
+    raise SystemExit('WebKit library is not an ELF binary')
+
+with open(library, 'wb') as stream:
+    stream.write(patched)
+
+print('Patched %d helper path(s) in %s' % (count, library))
+PY
 echo "bundled ${#seen[@]} libraries; $(du -sh "$BUNDLE/lib64" | cut -f1)"
 
 echo ">>> writing launchers"
@@ -150,11 +222,13 @@ LD_LIBRARY_PATH="$HERE/lib64" GDK_PIXBUF_MODULEDIR="$HERE/usr/lib/gdk-pixbuf-2.0
 unset _ut_cache
 
 export PYENV_ROOT="$HERE/pyenv"
-export PATH="$HERE/pyenv/2.7.18/bin:$PATH"
+export PATH="$HERE/pyenv/3.9.25/bin:$PATH"
 export GI_TYPELIB_PATH="$HERE/usr/lib/girepository-1.0"
 export XDG_DATA_DIRS="$HERE/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export GSETTINGS_SCHEMA_DIR="$HERE/usr/share/glib-2.0/schemas"
+export UBUNTU_TWEAK_LOCALE_DIR="$HERE/usr/share/locale"
 export GIO_MODULE_DIR="$HERE/usr/lib/gio/modules"
+export WEBKIT_INJECTED_BUNDLE_PATH="$HERE/app/webkit2gtk-4.0/injected-bundle/"
 unset GIO_EXTRA_MODULES GTK_PATH GTK_MODULES GTK3_MODULES GTK_IM_MODULE_FILE
 export GTK_IM_MODULE=gtk-im-context-simple
 export NO_AT_BRIDGE=1
@@ -196,7 +270,7 @@ if [ "${EUID:-$(id -u)}" -eq 0 ]; then
 fi
 . "$HERE/libexec/env.sh"
 cd "$HERE/app"
-exec "$HERE/pyenv/2.7.18/bin/python" "$HERE/app/ubuntu-tweak" "$@"
+exec "$HERE/pyenv/3.9.25/bin/python" "$HERE/app/ubuntu-tweak" "$@"
 LAUNCH
 chmod +x "$BUNDLE/bin/ubuntu-tweak"
 
@@ -212,7 +286,7 @@ unset LD_LIBRARY_PATH PYTHONPATH PYTHONNOUSERSITE PYENV_ROOT \
 HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 . "$HERE/libexec/env.sh"
 cd "$HERE/app"
-exec "$HERE/pyenv/2.7.18/bin/python" "$HERE/app/data/ubuntu-tweak-daemon" "$@"
+exec "$HERE/pyenv/3.9.25/bin/python" "$HERE/app/data/ubuntu-tweak-daemon" "$@"
 LAUNCH
 chmod +x "$BUNDLE/bin/ubuntu-tweak-daemon"
 install -m 0755 /src/build/docker/install-bundle-daemon.sh "$BUNDLE/bin/daemon-integration"
@@ -222,14 +296,14 @@ cat > "$BUNDLE/bin/ubuntu-tweak-shell" <<'LAUNCH'
 set -euo pipefail
 HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 . "$HERE/libexec/env.sh"
-exec "$HERE/pyenv/2.7.18/bin/python" "$@"
+exec "$HERE/pyenv/3.9.25/bin/python" "$@"
 LAUNCH
 chmod +x "$BUNDLE/bin/ubuntu-tweak-shell"
 echo ">>> metadata"
 cat > "$BUNDLE/BUILD_INFO.txt" <<EOF
 name=$BUNDLE_NAME
 built_on=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-builder_image=ubuntu:14.04
+builder_image=debian:bullseye
 python=$($BUNDLE/pyenv/$PYVER/bin/python --version 2>&1)
 EOF
 

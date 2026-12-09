@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/env python3
 
 # Ubuntu Tweak - PyGTK based desktop configuration tool
 #
@@ -22,7 +22,7 @@
 
 import os
 import logging
-import StringIO
+import io
 import traceback
 import webbrowser
 
@@ -32,7 +32,7 @@ from ubuntutweak import system
 from ubuntutweak.common.consts import CONFIG_ROOT
 
 #The terminal has 8 colors with codes from 0 to 7
-BLACK, RED, GREEN, YELLOW, BLUE, MAGENTA, CYAN, WHITE = range(8)
+BLACK, RED, GREEN, YELLOW, BLUE, MAGENTA, CYAN, WHITE = list(range(8))
 
 #These are the sequences need to get colored ouput
 RESET_SEQ = "\033[0m"
@@ -68,7 +68,7 @@ def run_traceback(level, textview_only=False, text_only=False):
     '''Two level: fatal and error'''
     from ubuntutweak.gui import GuiBuilder
 
-    output = StringIO.StringIO()
+    output = io.StringIO()
     exc = traceback.print_exc(file=output)
 
     worker = GuiBuilder('traceback.ui')

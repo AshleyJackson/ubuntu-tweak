@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/env python3
 # coding: utf-8
 
 # Ubuntu Tweak - PyGTK based desktop configuration tool
@@ -23,14 +23,14 @@ import os
 import re
 import json
 import time
-import urllib
-import thread
+import urllib.request, urllib.parse, urllib.error
+import _thread
 import apt_pkg
 import logging
 import gettext
 import subprocess
-
-from urllib2 import urlopen, Request, URLError
+from urllib.request import urlopen, Request
+from urllib.error import URLError
 from gettext import ngettext
 from aptsources.sourceslist import SourcesList
 
@@ -114,7 +114,7 @@ class SourceParser(Parser):
         for item in self.get_data():
             distro_values = ''
 
-            if item['fields'].has_key('distros'):
+            if 'distros' in item['fields']:
                 distros = item['fields']['distros']
 
                 for id in distros:
@@ -139,15 +139,15 @@ class SourceParser(Parser):
             id = item['pk']
             fields = item['fields']
 
-            if fields.has_key('dependencies') and fields['dependencies']:
+            if 'dependencies' in fields and fields['dependencies']:
                 for depend_id in fields['dependencies']:
-                    if self.reverse_depends.has_key(depend_id):
+                    if depend_id in self.reverse_depends:
                         self.reverse_depends[depend_id].append(id)
                     else:
                         self.reverse_depends[depend_id] = [id]
 
     def has_reverse_depends(self, id):
-        if id in self.reverse_depends.keys():
+        if id in list(self.reverse_depends.keys()):
             return True
         else:
             return False
@@ -159,13 +159,13 @@ class SourceParser(Parser):
         return self[key]['slug']
 
     def get_conflicts(self, key):
-        if self[key].has_key('conflicts'):
+        if 'conflicts' in self[key]:
             return self[key]['conflicts']
         else:
             return None
 
     def get_dependencies(self, key):
-        if self[key].has_key('dependencies'):
+        if 'dependencies' in self[key]:
             return self[key]['dependencies']
         else:
             return None
@@ -186,7 +186,7 @@ class SourceParser(Parser):
         return self[key]['key']
 
     def get_key_fingerprint(self, key):
-        if self[key].has_key('key_fingerprint'):
+        if 'key_fingerprint' in self[key]:
             return self[key]['key_fingerprint']
         else:
             return ''
@@ -233,7 +233,7 @@ class SourceStatus(StatusProvider):
     def load_objects_from_parser(self, parser):
         init = self.get_init()
 
-        for key in parser.keys():
+        for key in list(parser.keys()):
             id = key
             slug = parser.get_slug(key)
             key = slug
@@ -248,7 +248,7 @@ class SourceStatus(StatusProvider):
                     self.get_data()['apps'][key]['read'] = False
                     self.get_data()['apps'][key]['cate'] = parser.get_category(id)
 
-        if init and parser.keys():
+        if init and list(parser.keys()):
             log.debug('Init finish, SourceStatus set init to False')
             self.set_init(False)
 
@@ -281,7 +281,7 @@ class DowngradeView(Gtk.TreeView):
 
     (COLUMN_PKG,
      COLUMN_PPA_VERSION,
-     COLUMN_SYSTEM_VERSION) = range(3)
+     COLUMN_SYSTEM_VERSION) = list(range(3))
 
     def __init__(self, plugin):
         GObject.GObject.__init__(self)
@@ -344,7 +344,7 @@ class DowngradeView(Gtk.TreeView):
 
         if pkg_map:
             log.debug("Start insert pkg_map to model: %s\n" % str(pkg_map))
-            for pkg, (p_verion, s_verion) in pkg_map.items():
+            for pkg, (p_verion, s_verion) in list(pkg_map.items()):
                 model.append((pkg, p_verion, s_verion))
 
     def get_downgrade_packages(self):
@@ -396,7 +396,7 @@ class DowngradeView(Gtk.TreeView):
 
         log.debug("Check downgrade information")
         downgrade_dict = {}
-        for pkg, urls in ppa_dict.items():
+        for pkg, urls in list(ppa_dict.items()):
             log.debug("The package is: %s, PPA URL is: %s" % (pkg, str(urls)))
 
             if pkg not in AptWorker.get_cache():
@@ -544,7 +544,7 @@ class SourcesView(Gtk.TreeView):
      COLUMN_DISPLAY,
      COLUMN_HOME,
      COLUMN_KEY,
-    ) = range(13)
+    ) = list(range(13))
 
     def __init__(self):
         GObject.GObject.__init__(self)
@@ -956,7 +956,7 @@ class SourceCenter(TweakModule):
         UPDATE_SETTING.connect_notify(self.on_have_update, data=None)
 
         log.debug('Start check update')
-        thread.start_new_thread(self.check_update, ())
+        _thread.start_new_thread(self.check_update, ())
         GObject.timeout_add(60000, self.update_timestamp)
 
         if self.check_source_upgradable() and UPGRADE_DICT:
@@ -1051,8 +1051,8 @@ class SourceCenter(TweakModule):
             return utdata.check_update_function(self.url, SOURCE_ROOT, \
                                             UPDATE_SETTING, VERSION_SETTING, \
                                             auto=True)
-        except Exception, error:
-            print error
+        except Exception as error:
+            print(error)
 
     def on_source_selection(self, widget, data=None):
         model, iter = widget.get_selected()

@@ -38,11 +38,12 @@ accessibility, or feature-level test of every Ubuntu desktop.
 
 ## Nightly workflow
 
-`.github/workflows/nightly.yml` builds the bundle in the Trusty Docker
-environment. Scheduled runs proceed when there were commits in the previous
-seven days; a manual workflow dispatch can also request a build. The job then:
+`.github/workflows/nightly.yml` builds the bundle in the pinned Debian Bullseye
+environment with Python 3.9. Scheduled runs proceed when there were commits in
+the previous seven days; a manual workflow dispatch can also request a build.
+The job then:
 
-1. Builds the Trusty builder image and runs the Python unit suite in Docker.
+1. Builds the Python 3.9 builder image and runs the unit suite in Docker.
 2. Builds the tarball and self-extracting `.run`.
 3. Runs the modern-host smoke test against Ubuntu 24.04.
 4. Generates SHA-256 files for both artifacts.

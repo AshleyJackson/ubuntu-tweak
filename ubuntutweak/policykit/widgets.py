@@ -21,8 +21,7 @@ import dbus
 from gi.repository import GObject, Gtk, Gio
 from ubuntutweak.gui.gtk import set_busy, unset_busy
 
-from aptdaemon import policykit1
-from defer import inline_callbacks
+from defer import Deferred, inline_callbacks
 
 class PolkitAction(GObject.GObject):
     """
@@ -35,13 +34,36 @@ class PolkitAction(GObject.GObject):
 
         self.action = action
 
-    @inline_callbacks
     def do_authenticate(self):
-        bus = dbus.SystemBus()
-        name = bus.get_unique_name()
-        flags = policykit1.CHECK_AUTH_ALLOW_USER_INTERACTION
+        deferred = Deferred()
+        try:
+            bus = dbus.SystemBus()
+            name = bus.get_unique_name()
+            authority = bus.get_object(
+                'org.freedesktop.PolicyKit1',
+                '/org/freedesktop/PolicyKit1/Authority')
+            authority = dbus.Interface(
+                authority, 'org.freedesktop.PolicyKit1.Authority')
 
-        yield policykit1.check_authorization_by_name(name, self.action, flags=flags)
+            def on_authorized(result):
+                if result[0]:
+                    deferred.callback(None)
+                else:
+                    deferred.errback(dbus.DBusException(
+                        'PolicyKit authorization was not granted'))
+
+            authority.CheckAuthorization(
+                ('system-bus-name', {'name': name}),
+                self.action,
+                {},
+                dbus.UInt32(1),
+                '',
+                reply_handler=on_authorized,
+                error_handler=deferred.errback,
+                timeout=600)
+        except Exception as error:
+            deferred.errback(error)
+        return deferred
 
 
 class PolkitButton(Gtk.Button):
@@ -75,7 +97,7 @@ class PolkitButton(Gtk.Button):
         set_busy(widget.get_toplevel())
         try:
             yield self._action.do_authenticate()
-        except Exception, e:
+        except Exception as e:
             import logging
             logging.getLogger('PolkitButton').debug(e)
             unset_busy(widget.get_toplevel())

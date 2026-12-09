@@ -2,7 +2,7 @@ import os
 import glob
 import logging
 
-import ccm
+from . import ccm
 import compizconfig
 
 log = logging.getLogger('CompizSetting')
@@ -74,8 +74,8 @@ class CompizPlugin(object):
     @classmethod
     def is_available(cls, name, setting):
         try:
-            return cls.context.Plugins.has_key(name) and \
-                   cls.context.Plugins[name].Screen.has_key(setting)
+            return name in cls.context.Plugins and \
+                   setting in cls.context.Plugins[name].Screen
         except CompizUnavailable:
             return False
 

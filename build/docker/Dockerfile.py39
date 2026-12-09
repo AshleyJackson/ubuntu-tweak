@@ -1,0 +1,84 @@
+# syntax=docker/dockerfile:1
+FROM debian:bullseye
+
+SHELL ["/bin/bash", "-c", "ulimit -n 1024 && set -euxo pipefail && eval \"$0\""]
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYENV_ROOT=/opt/pyenv \
+    PYTHON_VERSION=3.9.25 \
+    PYTHONPATH=/usr/lib/python3/dist-packages
+
+ARG BUILD_DEBUG=0
+ARG DEBIAN_SNAPSHOT=20260801T000000Z
+
+RUN echo "=== [diag] Python 3.9 builder ==="; \
+    date -u; uname -a; cat /etc/os-release; dpkg --print-architecture; \
+    echo "nofile=$(ulimit -n)"; echo "BUILD_DEBUG=${BUILD_DEBUG}"
+
+RUN printf 'deb http://snapshot.debian.org/archive/debian/%s/ bullseye main\n\
+deb http://snapshot.debian.org/archive/debian-security/%s/ bullseye-security main\n\
+deb http://snapshot.debian.org/archive/debian/%s/ bullseye-updates main\n' \
+      "$DEBIAN_SNAPSHOT" "$DEBIAN_SNAPSHOT" "$DEBIAN_SNAPSHOT" > /etc/apt/sources.list; \
+    printf 'Acquire::Check-Valid-Until "false";\nAcquire::Retries "3";\n' \
+      > /etc/apt/apt.conf.d/99snapshot; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+      ca-certificates curl git build-essential make patch pkg-config file binutils \
+      libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev \
+      libncurses5-dev libncursesw5-dev xz-utils tk-dev libffi-dev liblzma-dev \
+      python3.9 python3.9-dev python3.9-venv python3-distutils python3-pip \
+      python3-setuptools python3-wheel \
+      python3-apt python3-dbus python3-gi python3-gi-cairo python3-cairo \
+      python3-defer python3-xdg python3-lxml python3-compizconfig \
+      libharfbuzz-gobject0 \
+      compizconfig-settings-manager \
+      gir1.2-gtk-3.0 gir1.2-gdkpixbuf-2.0 gir1.2-pango-1.0 gir1.2-glib-2.0 \
+      gir1.2-notify-0.7 gir1.2-gconf-2.0 gir1.2-vte-2.91 \
+      gir1.2-webkit2-4.0 gir1.2-soup-2.4 \
+      libgirepository1.0-dev libdbus-1-dev libdbus-glib-1-dev \
+      gconf2 gsettings-desktop-schemas dconf-gsettings-backend lsb-release \
+      xvfb xauth dbus-x11 x11-utils gettext intltool makeself; \
+    rm -rf /var/lib/apt/lists/*; \
+    dpkg-query -W python3.9 python3-apt python3-dbus python3-gi python3-compizconfig compizconfig-settings-manager; \
+    for t in Gtk-3.0 GdkPixbuf-2.0 Pango-1.0 WebKit2-4.0 Soup-2.4 GConf-2.0; do \
+      test -e "/usr/lib/x86_64-linux-gnu/girepository-1.0/$t.typelib" || \
+        test -e "/usr/lib/girepository-1.0/$t.typelib"; \
+      echo "typelib ok: $t"; \
+    done
+
+RUN curl -fSL --connect-timeout 30 --retry 3 \
+      https://pyenv.run -o /tmp/install-pyenv; \
+    bash /tmp/install-pyenv; rm /tmp/install-pyenv; \
+    "$PYENV_ROOT/bin/pyenv" --version
+ENV PATH="$PYENV_ROOT/bin:$PYENV_ROOT/shims:$PATH"
+
+RUN echo "=== [step] pyenv install ${PYTHON_VERSION} ==="; \
+    v=; if [ "$BUILD_DEBUG" = 1 ]; then v=-v; fi; \
+    if ! PYTHON_CONFIGURE_OPTS="--enable-shared" MAKE_OPTS="-j$(nproc)" \
+         pyenv install $v "$PYTHON_VERSION"; then \
+      echo "=== [fail] pyenv install failed; python-build logs follow ==="; \
+      for f in /tmp/python-build.*.log; do echo "--- $f"; tail -n 300 "$f"; done; \
+      exit 1; \
+    fi; \
+    pyenv global "$PYTHON_VERSION"; \
+    pyenv exec python --version; \
+    xvfb-run -a env PYTHONPATH="$PYTHONPATH" pyenv exec python -c \
+      'import apt, apt_pkg, cairo, compizconfig, dbus, gi, lxml.etree, xdg; gi.require_version("Gtk", "3.0"); gi.require_version("GConf", "2.0"); gi.require_version("WebKit2", "4.0"); from gi.repository import Gtk, GConf, WebKit2; import ccm; print("Python 3.9 native modules ok")'; \
+    ldd "$PYENV_ROOT/versions/$PYTHON_VERSION/bin/python" | grep libpython
+
+WORKDIR /src
+COPY . /src
+
+RUN echo "=== [step] install application data with Python 3.9 ==="; \
+    /usr/bin/python3.9 setup.py --verbose install \
+      --prefix=/opt/bundle-root/usr \
+      --single-version-externally-managed \
+      --record=/tmp/install-record.txt; \
+    test -s /opt/bundle-root/usr/share/glib-2.0/schemas/com.ubuntu-tweak.tweak.gschema.xml
+
+RUN echo "=== [diag] source tree ==="; \
+    test -f /src/build/docker/build-bundle.sh; \
+    test -s /src/data/com.ubuntu-tweak.tweak.gschema.xml; \
+    echo "Python 3.9 builder ready"
+
+CMD ["/bin/bash"]

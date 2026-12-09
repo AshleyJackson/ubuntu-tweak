@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/env python3
 
 # Ubuntu Tweak - PyGTK based desktop configuration tool
 #

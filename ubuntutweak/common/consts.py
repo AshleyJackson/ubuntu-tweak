@@ -45,7 +45,7 @@ try:
     IS_TESTING = '+' in PKG_VERSION
     if IS_TESTING:
         VERSION = PKG_VERSION
-except Exception, e:
+except Exception as e:
     print(e)
 
 def init_locale():
@@ -53,7 +53,9 @@ def init_locale():
     try:
         INIT
     except:
-        gettext.install(PACKAGE, unicode=True)
+        gettext.install(
+            PACKAGE,
+            localedir=os.environ.get('UBUNTU_TWEAK_LOCALE_DIR'))
 
         INIT = True
 

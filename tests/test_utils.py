@@ -12,7 +12,7 @@ class TestUtilsFunctions(unittest.TestCase):
         self.assertTrue(ppa.is_ppa(self.ppa_archive_url))
 
         list_name = ppa.get_list_name(self.ppa_archive_url)
-        self.failUnless(list_name == '' or list_name.startswith('/var/lib/apt/lists/'))
+        self.assertTrue(list_name == '' or list_name.startswith('/var/lib/apt/lists/'))
 
         self.assertEqual(ppa.get_short_name(self.ppa_archive_url), 'ppa:tualatrix/ppa')
 

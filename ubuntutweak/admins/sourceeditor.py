@@ -20,7 +20,7 @@ import os
 import re
 import glob
 import time
-import thread
+import _thread
 import socket
 import gettext
 
@@ -260,9 +260,6 @@ class SourceEditor(TweakModule):
             model.append((file, os.path.basename(file)))
 
     def update_backup_model(self):
-        def file_cmp(f1, f2):
-            return cmp(os.stat(f1).st_ctime, os.stat(f2).st_ctime)
-
         model, iter = self.list_selection.get_selected()
 
         if iter:
@@ -271,7 +268,7 @@ class SourceEditor(TweakModule):
             self.backup_model.clear()
 
             files = glob.glob(source_list + '.*')
-            files.sort(cmp=file_cmp, reverse=True)
+            files.sort(key=lambda path: os.stat(path).st_ctime, reverse=True)
 
             for path in files:
                 if os.path.isdir(path):
@@ -478,7 +475,7 @@ class SourceEditor(TweakModule):
         self.backup_view_button.set_sensitive(True)
 
     def is_valid_backup_name(self, name):
-        pattern = re.compile('[\w\-]+')
+        pattern = re.compile(r'[\w\-]+')
 
         match = pattern.search(name)
 

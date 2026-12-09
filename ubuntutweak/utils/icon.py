@@ -31,7 +31,7 @@ def _append_app_icon_paths():
         for icon_dir in glob.glob(os.path.join(DATA_DIR, 'icons', '*', 'apps')):
             if os.path.isdir(icon_dir):
                 icontheme.append_search_path(icon_dir)
-    except Exception, e:
+    except Exception as e:
         log.debug('Unable to add bundled icon search paths: %s' % e)
     _fallback_icon_theme = icontheme
 
@@ -103,7 +103,7 @@ def get_from_name(name='gtk-execute',
             fallback_path = os.path.join(DATA_DIR, 'pixmaps', 'common-logo.png')
             pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_size(
                 fallback_path, size, size)
-        except Exception, e:
+        except Exception as e:
             log.error('Could not load the bundled fallback icon: %s' % e)
             return None
 
@@ -131,7 +131,7 @@ def get_from_mime_type(mime, size=DEFAULT_SIZE):
         gicon = Gio.content_type_get_icon(mime)
 
         return get_from_list(gicon.get_names(), size=size)
-    except Exception, e:
+    except Exception as e:
         log.error('get_from_mime_type failed: %s' % e)
         return get_from_name(size=size)
 
@@ -140,7 +140,7 @@ def get_from_mime_type(mime, size=DEFAULT_SIZE):
 def get_from_file(file, size=DEFAULT_SIZE, only_path=False):
     try:
         return GdkPixbuf.Pixbuf.new_from_file_at_size(file, size, size)
-    except Exception, e:
+    except Exception as e:
         log.debug('get_from_file failed, using the fallback icon: %s' % e)
         return get_from_name(size=size, only_path=only_path)
 
@@ -157,7 +157,7 @@ def get_from_app(app, size=DEFAULT_SIZE):
                 return get_from_file(file, size)
         if not pixbuf:
             return get_from_name('application-x-executable', size=size)
-    except Exception, e:
+    except Exception as e:
         log.error('get_from_app failed: %s' % e)
         return get_from_name(size=size)
 
@@ -168,9 +168,9 @@ def guess_from_path(filepath, size=DEFAULT_SIZE):
     try:
         mime_type, result = Gio.content_type_guess(filepath, open(filepath).read(10))
         return get_from_mime_type(mime_type, size)
-    except Exception, e:
+    except Exception as e:
         log.error('guess_from_path failed: %s' % e)
         return get_from_name(size=size)
 
 if __name__ == '__main__':
-    print get_from_name('ok', alter='ko')
+    print(get_from_name('ok', alter='ko'))

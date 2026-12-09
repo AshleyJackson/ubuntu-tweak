@@ -16,7 +16,7 @@
 # along with Ubuntu Tweak; if not, write to the Free Software Foundation, Inc.,
 # 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA
 
-import thread
+import _thread
 import logging
 
 from gi.repository import GObject, Gtk, Gdk, Pango
@@ -341,8 +341,8 @@ class UbuntuTweakWindow(GuiBuilder):
                                           Gdk.ModifierType.CONTROL_MASK,
                                           Gtk.AccelFlags.VISIBLE)
         self.mainwindow.add_accel_group(accel_group)
-        thread.start_new_thread(self.preload_proxy_cache, ())
-        thread.start_new_thread(self.check_for_updates, ())
+        _thread.start_new_thread(self.preload_proxy_cache, ())
+        _thread.start_new_thread(self.check_for_updates, ())
 
     def show_apps_page(self, widget):
         self.notebook.set_current_page(self.feature_dict['apps'])
@@ -412,7 +412,7 @@ class UbuntuTweakWindow(GuiBuilder):
         Gtk.main_quit()
         try:
             proxy.exit()
-        except Exception, e:
+        except Exception as e:
             log.error(e)
 
     def on_about_button_clicked(self, widget):
@@ -491,7 +491,7 @@ class UbuntuTweakWindow(GuiBuilder):
             else:
                 try:
                     page = module()
-                except Exception, e:
+                except Exception as e:
                     log.error(e)
                     module = create_broken_module_class(name)
                     page = module()
@@ -617,7 +617,7 @@ class UbuntuTweakWindow(GuiBuilder):
         try:
             check_enabled = GSetting('com.ubuntu-tweak.tweak.check-updates').get_value()
             channel = GSetting('com.ubuntu-tweak.tweak.update-channel').get_value() or 'stable'
-        except Exception, e:
+        except Exception as e:
             log.debug('Update settings unavailable: %s', e)
             return
 
@@ -627,7 +627,7 @@ class UbuntuTweakWindow(GuiBuilder):
         try:
             updater = GitHubUpdater(channel=channel)
             info = updater.check()
-        except Exception, e:
+        except Exception as e:
             log.debug('Update check failed: %s', e)
             return
 

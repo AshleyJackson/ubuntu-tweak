@@ -14,7 +14,10 @@ set -uo pipefail
 echo "=== [smoke] host: $(. /etc/os-release; echo "$PRETTY_NAME")"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq >/dev/null && apt-get install -y -qq --no-install-recommends xvfb xauth x11-utils dbus dbus-x11 xz-utils lsb-release \
-  libgl1 libegl1 libx11-6 libx11-xcb1 libxcb1 libfontconfig1 libfreetype6 fonts-dejavu-core >/dev/null || { echo "=== [fail] could not install test deps"; exit 1; }
+  shared-mime-info libgl1 libegl1 libx11-6 libx11-xcb1 libxcb1 \
+  libfontconfig1 libfreetype6 fonts-dejavu-core libgtk-4-1 gir1.2-gtk-4.0 \
+  gsettings-desktop-schemas libglib2.0-bin weston \
+  >/dev/null || { echo "=== [fail] could not install test deps"; exit 1; }
 if ! id tester >/dev/null 2>&1; then
   useradd --create-home --shell /bin/bash tester
 fi
@@ -24,7 +27,8 @@ chmod 700 "/run/user/$(id -u tester)"
 export XDG_RUNTIME_DIR="/run/user/$(id -u tester)"
 cd /home/tester
 if [[ "$ARTIFACT_NAME" == *.run ]]; then
-  /tmp/artifact --noexec --target /home/tester/ubuntu-tweak-bundle \
+  runuser -u tester -- /tmp/artifact --noexec \
+    --target /home/tester/ubuntu-tweak-bundle \
     || { echo "=== [fail] self-extracting archive extraction"; exit 1; }
   APP=/tmp/artifact
 else
@@ -35,12 +39,16 @@ fi
 B=/home/tester/ubuntu-tweak-bundle
 
 echo "=== [smoke] dependency imports"
-"$B/bin/ubuntu-tweak-shell" - <<'PY' || { echo "=== [fail] imports"; exit 1; }
+xvfb-run -a "$B/bin/ubuntu-tweak-shell" - <<'PY' || { echo "=== [fail] imports"; exit 1; }
 from __future__ import print_function
 import importlib, sys
-mods = ["dbus", "dbus.service", "dbus.mainloop.glib", "apt", "apt_pkg", "aptsources.sourceslist",
-        "xdg.DesktopEntry", "lxml.etree", "cairo", "aptdaemon.client", "aptdaemon.gtk3widgets",
-        "defer", "gi"]
+import gi
+gi.require_version('Gdk', '3.0')
+gi.require_version('Gtk', '3.0')
+gi.require_version('WebKit2', '4.0')
+mods = ["dbus", "dbus.service", "dbus.mainloop.glib", "apt", "apt_pkg",
+        "aptsources.sourceslist", "xdg.DesktopEntry", "lxml.etree", "cairo",
+        "ccm", "compizconfig", "defer", "gi", "gi.repository.WebKit2"]
 bad = []
 for m in mods:
     try:
@@ -91,6 +99,57 @@ if ! dbus-send --system --print-reply --dest=com.ubuntu_tweak.daemon \
   exit 1
 fi
 
+echo "=== [smoke] launch on Wayland with modern font schemas"
+WAYLAND_SCHEMAS=/home/tester/wayland-fixture/glib-2.0/schemas
+mkdir -p "$WAYLAND_SCHEMAS"
+cat > "$WAYLAND_SCHEMAS/org.gnome.settings-daemon.plugins.xsettings.gschema.xml" <<'XML'
+<schemalist>
+  <schema id="org.gnome.settings-daemon.plugins.xsettings"
+          path="/org/gnome/settings-daemon/plugins/xsettings/">
+    <key name="enabled-gtk-modules" type="as"><default>[]</default></key>
+  </schema>
+</schemalist>
+XML
+glib-compile-schemas --strict "$WAYLAND_SCHEMAS" \
+  || { echo "=== [fail] Wayland schema fixture"; exit 1; }
+chown -R tester:tester /home/tester/wayland-fixture
+runuser -u tester -- env HOME=/home/tester \
+  XDG_RUNTIME_DIR="/run/user/$(id -u tester)" \
+  XDG_DATA_DIRS="/home/tester/wayland-fixture:/usr/local/share:/usr/share" \
+  GSETTINGS_BACKEND=memory \
+  timeout 60 dbus-run-session -- bash -c '
+    set -uo pipefail
+    weston --backend=headless-backend.so --socket=ut-smoke --idle-time=0 \
+      --log=/tmp/ut-weston.log &
+    compositor=$!
+    trap "kill $compositor 2>/dev/null || true" EXIT
+    for attempt in $(seq 1 50); do
+      [ -S "$XDG_RUNTIME_DIR/ut-smoke" ] && break
+      kill -0 "$compositor" 2>/dev/null || break
+      sleep 0.1
+    done
+    [ -S "$XDG_RUNTIME_DIR/ut-smoke" ] || {
+      cat /tmp/ut-weston.log; echo "Wayland compositor did not start"; exit 1;
+    }
+    export GDK_BACKEND=wayland WAYLAND_DISPLAY=ut-smoke
+    "$1/bin/ubuntu-tweak-shell" -c "
+import gi
+gi.require_version(\"Gdk\", \"3.0\")
+from gi.repository import Gdk, Gio
+schema = Gio.Settings.new(\"org.gnome.settings-daemon.plugins.xsettings\")
+assert \"antialiasing\" not in schema.list_keys()
+assert Gdk.Display.get_default().get_name() == \"ut-smoke\"
+print(\"Wayland GDK initialized with modern font schemas\")
+" || exit 1
+    timeout 15 "$2" >/tmp/ut-wayland.log 2>&1
+    rc=$?
+    if [ "$rc" -ne 124 ] || grep -q "Traceback" /tmp/ut-wayland.log; then
+      cat /tmp/ut-wayland.log; exit 1
+    fi
+    echo "Wayland GUI remained running for 15 seconds"
+  ' _ "$B" "$APP" \
+  || { echo "=== [fail] Wayland launch"; exit 1; }
+
 echo "=== [smoke] resolve missing icons under Xvfb"
 icon_log=/tmp/ut-icon-fallback.log
 runuser -u tester -- env HOME=/home/tester \
@@ -100,6 +159,8 @@ runuser -u tester -- env HOME=/home/tester \
 from __future__ import print_function
 import os
 import logging
+import gi
+gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk
 Gtk.init([])
 
@@ -139,6 +200,47 @@ cat "$icon_log"
 if grep -E "Could not find the icon '(gtk-execute|auth-sim-missing-symbolic|auth-sim-missing|network-cellular|network-cellular-signal-ok-secure-symbolic|network-cellular-signal-excellent-symbolic|sysprof-disk|system-run|application-x-executable|drive-harddisk|image-missing|ubuntu-tweak)'" "$icon_log"; then
   echo "=== [fail] a reported icon still produced a GTK warning"; exit 1
 fi
+
+echo "=== [smoke] WebKit helper and JavaScript"
+runuser -u tester -- env HOME=/home/tester \
+  XDG_RUNTIME_DIR="/run/user/$(id -u tester)" \
+  timeout 30 dbus-run-session -- xvfb-run -a bash -c '
+    cd "$1/app"
+    exec "$1/bin/ubuntu-tweak-shell" -
+  ' _ "$B" <<'PY' || { echo "=== [fail] bundled WebKit"; exit 1; }
+import gi
+gi.require_version('Gtk', '3.0')
+gi.require_version('WebKit2', '4.0')
+from gi.repository import GLib, Gtk, WebKit2
+
+window = Gtk.Window()
+view = WebKit2.WebView()
+window.add(view)
+window.show_all()
+loop = GLib.MainLoop()
+state = {'result': None, 'error': None}
+
+def javascript_finished(webview, result):
+    try:
+        state['result'] = webview.run_javascript_finish(
+            result).get_js_value().to_string()
+    except Exception as error:
+        state['error'] = str(error)
+    loop.quit()
+
+def load_changed(webview, event):
+    if event == WebKit2.LoadEvent.FINISHED:
+        webview.run_javascript('document.title', None, javascript_finished)
+
+view.connect('load-changed', load_changed)
+view.load_html('<html><head><title>WebKit smoke</title></head></html>', None)
+GLib.timeout_add_seconds(15, lambda: (loop.quit(), False)[1])
+loop.run()
+if state['result'] != 'WebKit smoke':
+    raise SystemExit('WebKit did not execute JavaScript: %r' % state)
+window.destroy()
+print('Bundled WebKit loaded a page and executed JavaScript')
+PY
 
 echo "=== [smoke] verify fixed 800x600 window size"
 geometry_log=/tmp/ut-size.log

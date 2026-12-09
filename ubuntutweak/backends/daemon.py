@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/env python3
 
 # Copyright (C) 2007-2011 Tualatrix Chou <tualatrix@gmail.com>
 #
@@ -8,8 +8,6 @@
 # Copyright (c) 2004 Canonical
 
 import sys
-reload(sys)
-sys.setdefaultencoding('utf8')
 import os
 import glob
 import fcntl
@@ -119,7 +117,7 @@ class Daemon(PolicyKitService):
     def get_cache(self):
         try:
             self.update_apt_cache()
-        except Exception, e:
+        except Exception as e:
             log.error("Error happened when get_cache(): %s" % str(e))
         finally:
             return self.cache
@@ -138,7 +136,7 @@ class Daemon(PolicyKitService):
         try:
             if not os.path.exists(self.SOURCES_LIST):
                 os.system('touch %s' % self.SOURCES_LIST)
-        except Exception, e:
+        except Exception as e:
             log.error(e)
 
         self.list.refresh()
@@ -151,7 +149,7 @@ class Daemon(PolicyKitService):
             if entry.invalid and not entry.disabled and entry_line and not entry_line.startswith('#'):
                 try:
                     entry.set_enabled(False)
-                except Exception, e:
+                except Exception as e:
                     log.error(e)
                 if entry.file not in disabled_list:
                     disabled_list.append(entry.file)
@@ -227,7 +225,7 @@ class Daemon(PolicyKitService):
             try:
                 if file != self.SOURCES_LIST:
                     os.remove(file)
-            except Exception, e:
+            except Exception as e:
                 log.error(e)
 
         # Must refresh! Because the sources.list.d has been changed
@@ -401,7 +399,7 @@ class Daemon(PolicyKitService):
         try:
             pkg = self.get_cache()[package]
             return pkg.isInstalled
-        except Exception, e:
+        except Exception as e:
             log.error(e)
         else:
             return False
@@ -412,7 +410,7 @@ class Daemon(PolicyKitService):
         try:
             pkg = self.get_cache()[package]
             return pkg.isUpgradable
-        except Exception, e:
+        except Exception as e:
             log.error(e)
         else:
             return False
@@ -421,8 +419,8 @@ class Daemon(PolicyKitService):
                          in_signature='s', out_signature='b')
     def is_package_avaiable(self, package):
         try:
-            return self.get_cache().has_key(package)
-        except Exception, e:
+            return package in self.get_cache()
+        except Exception as e:
             log.error(e)
             return False
         else:
@@ -461,7 +459,7 @@ class Daemon(PolicyKitService):
                 file = open(path, 'w')
                 file.write(content)
                 file.close()
-            except Exception, e:
+            except Exception as e:
                 log.error(e)
                 return 'error'
             finally:
@@ -564,7 +562,7 @@ class Daemon(PolicyKitService):
         #TODO leave only one method
         self._check_permission(sender, PK_ACTION_SOURCE)
 
-        f = tempfile.NamedTemporaryFile()
+        f = tempfile.NamedTemporaryFile(mode='w', encoding='utf-8')
         f.write(content)
         f.flush()
 

@@ -8,6 +8,10 @@ from ubuntutweak.settings.common import Schema
 log = logging.getLogger('GSetting')
 
 
+class GSettingSchemaUnavailable(Exception):
+    """Raised when a setting's GSettings schema is not installed."""
+
+
 class GSetting(object):
 
     def __init__(self, key=None, default=None, type=None):
@@ -23,7 +27,8 @@ class GSetting(object):
         if self.schema_id in Gio.Settings.list_schemas():
             self.settings = Gio.Settings(self.schema_id)
         else:
-            raise Exception('Oops, Settings schema "%s" is not installed' % self.schema_id)
+            raise GSettingSchemaUnavailable(
+                'Settings schema "%s" is not installed' % self.schema_id)
 
         if self.key not in self.settings.list_keys():
             log.error("No key (%s) for schema %s" % (self.key, self.schema_id))
@@ -34,7 +39,7 @@ class GSetting(object):
     def get_value(self):
         try:
             return self.settings[self.key]
-        except KeyError, e:
+        except KeyError as e:
             log.error(e)
 
             if self.type == int:
@@ -59,7 +64,7 @@ class GSetting(object):
                 self.settings.set_double(self.key, value)
             else:
                 self.settings[self.key] = value
-        except KeyError, e:
+        except KeyError as e:
             log.error(e)
 
     def connect_notify(self, func, data=None):

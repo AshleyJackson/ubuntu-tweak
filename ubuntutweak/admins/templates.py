@@ -76,7 +76,7 @@ class DefaultTemplates:
     def create(self):
         if not os.path.exists(SYSTEM_DIR):
             os.makedirs(SYSTEM_DIR)
-        for path, des in self.templates.items():
+        for path, des in list(self.templates.items()):
             realname = "%s.%s" % (des, path.split('.')[1])
             if not os.path.exists(os.path.join(SYSTEM_DIR, realname)):
                 shutil.copy(os.path.join(DATA_DIR, 'templates/%s' % path), os.path.join(SYSTEM_DIR, realname))

@@ -62,7 +62,7 @@ class Unity(TweakModule):
     def __init__(self):
         TweakModule.__init__(self)
 
-        version_pattern = re.compile('\d.\d+.\d')
+        version_pattern = re.compile(r'\d.\d+.\d')
 
         if system.DESKTOP == 'ubuntu':
             hide_texts = (_('Never'), _('Auto Hide'))

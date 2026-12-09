@@ -48,7 +48,7 @@ class GconfSetting(object):
                             value = eval(value)
 
                     self.schema_override[key] = value
-            except Exception, e:
+            except Exception as e:
                 log.error('Exception (%s) while processing override' % e)
 
     def get_dir(self):

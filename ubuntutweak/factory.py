@@ -24,6 +24,9 @@ from ubuntutweak.gui.dialogs import *
 from ubuntutweak.gui.widgets import *
 from ubuntutweak.gui.containers import *
 from ubuntutweak.common.debug import run_traceback
+from ubuntutweak.settings.compizsettings import (
+    CompizPlugin, CompizUnavailable)
+from ubuntutweak.settings.gsettings import GSettingSchemaUnavailable
 
 log = logging.getLogger('factory')
 
@@ -42,7 +45,7 @@ class WidgetFactory:
 
     @classmethod
     def create(cls, widget, **kwargs):
-        if widget in cls.composite_capable and kwargs.has_key('label'):
+        if widget in cls.composite_capable and 'label' in kwargs:
             return getattr(cls, 'do_composite_create')(widget, **kwargs)
         else:
             return getattr(cls, 'do_create')(widget, **kwargs)
@@ -53,13 +56,31 @@ class WidgetFactory:
         signal_dict = kwargs.pop('signal_dict', None)
         reverse = kwargs.get('reverse', False)
 
-        enable_reset = kwargs.has_key('enable_reset')
+        enable_reset = 'enable_reset' in kwargs
         if enable_reset:
             enable_reset = kwargs.pop('enable_reset')
 
+        if kwargs.get('backend') == 'compiz':
+            plugin_name, separator, setting_name = kwargs.get(
+                'key', '').partition('.')
+            if not separator or not CompizPlugin.is_available(
+                    plugin_name, setting_name):
+                log.debug('Compiz setting is unavailable, skipping widget: %s' %
+                          kwargs.get('key'))
+                if enable_reset:
+                    return [None, None, None]
+                else:
+                    return [None, None]
+
         try:
             new_widget = globals().get(widget)(**kwargs)
-        except Exception, e:
+        except (CompizUnavailable, GSettingSchemaUnavailable) as e:
+            log.debug('Optional setting is unavailable, skipping widget: %s' % e)
+            if enable_reset:
+                return [None, None, None]
+            else:
+                return [None, None]
+        except Exception as e:
             log.error(run_traceback('error', text_only=True))
 
             if enable_reset:
@@ -68,7 +89,7 @@ class WidgetFactory:
                 return [None, None]
 
         if signal_dict:
-            for signal, method in signal_dict.items():
+            for signal, method in list(signal_dict.items()):
                 new_widget.connect(signal, method)
 
         if enable_reset:
@@ -76,7 +97,7 @@ class WidgetFactory:
                 reset_button = ResetButton(new_widget.get_setting(),
                                            reverse=reverse)
                 reset_button.connect('clicked', on_reset_button_clicked, new_widget)
-            except Exception, e:
+            except Exception as e:
                 log.error(run_traceback('error', text_only=True))
                 reset_button = None
             finally:
@@ -90,14 +111,14 @@ class WidgetFactory:
         blank_label = kwargs.pop('blank_label', None)
         reverse = kwargs.get('reverse', False)
 
-        enable_reset = kwargs.has_key('enable_reset')
+        enable_reset = 'enable_reset' in kwargs
         if enable_reset:
             kwargs.pop('enable_reset')
 
         new_widget = globals().get(widget)(**kwargs)
 
         if signal_dict:
-            for signal, method in signal_dict.items():
+            for signal, method in list(signal_dict.items()):
                 new_widget.connect(signal, method)
 
         if enable_reset:
@@ -110,7 +131,7 @@ class WidgetFactory:
                     return Gtk.Label(), new_widget, reset_button
                 else:
                     return new_widget, reset_button
-            except Exception, e:
+            except Exception as e:
                 log.error(run_traceback('error', text_only=True))
 
         if blank_label:

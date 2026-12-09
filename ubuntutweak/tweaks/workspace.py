@@ -47,7 +47,7 @@ class EdgeComboBox(Gtk.ComboBox):
 
     (COLUMN_PLUGIN,
      COLUMN_KEY,
-     COLUMN_TEXT) = range(3)
+     COLUMN_TEXT) = list(range(3))
 
     edge = GObject.property(type=str, default='')
     old_plugin = GObject.property(type=str, default='')
