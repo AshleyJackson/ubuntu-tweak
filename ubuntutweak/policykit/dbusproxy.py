@@ -18,6 +18,7 @@
 
 import dbus
 import logging
+import os
 
 log = logging.getLogger("DbusProxy")
 
@@ -25,9 +26,14 @@ SHOWED = False
 
 def show_message(*args):
     from ubuntutweak.gui.dialogs import ErrorDialog
-    message = _('The Ubuntu Tweak daemon didn\'t start correctly. This means that some '
-            'advanced features may not work.\n'
-            'If you want to help developers debugging, try to run "<b>sudo /usr/share/ubuntu-tweak/ubuntu-tweak-daemon</b>" in a terminal.')
+    if os.environ.get('UT_BUNDLE_ROOT'):
+        message = _('The bundled Ubuntu Tweak daemon is unavailable. If it has not been installed yet, '
+                'close the app and run the bundle once as root: '
+                '<b>sudo /path/to/ubuntu-tweak.run install-daemon</b>. Then restart Ubuntu Tweak.')
+    else:
+        message = _('The Ubuntu Tweak daemon didn\'t start correctly. This means that some '
+                'advanced features may not work.\n'
+                'If you want to help developers debugging, try to run "<b>sudo /usr/share/ubuntu-tweak/ubuntu-tweak-daemon</b>" in a terminal.')
     ErrorDialog(message=message).launch()
 
 def nothing(*args):

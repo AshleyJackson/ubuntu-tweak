@@ -292,6 +292,8 @@ class UbuntuTweakWindow(GuiBuilder):
 
     def __init__(self, feature='', module='', splash_window=None):
         GuiBuilder.__init__(self, file_name='mainwindow.ui')
+        self.mainwindow.set_default_size(800, 600)
+        self.mainwindow.set_resizable(False)
 
         tweaks_page = FeaturePage('tweaks')
         admins_page = FeaturePage('admins')
@@ -382,11 +384,6 @@ class UbuntuTweakWindow(GuiBuilder):
             toggle_button.set_active(True)
 
     def _initialize_ui_states(self, widget, splash_window):
-        self.window_size_setting = GSetting('com.ubuntu-tweak.tweak.window-size')
-        width, height = self.window_size_setting.get_value()
-        if width >= 900 and height >= 506:
-            self.mainwindow.set_default_size(width, height)
-
         for feature_button in ('overview_button', 'apps_button', 'admins_button', \
                                'tweaks_button', 'janitor_button'):
             button = getattr(self, feature_button)
@@ -412,9 +409,6 @@ class UbuntuTweakWindow(GuiBuilder):
         return vbox
 
     def on_mainwindow_destroy(self, widget=None):
-        allocation = widget.get_allocation()
-        self.window_size_setting.set_value((allocation.width, allocation.height))
-
         Gtk.main_quit()
         try:
             proxy.exit()

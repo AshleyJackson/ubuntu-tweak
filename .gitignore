@@ -1,6 +1,11 @@
 cscope*
 *.pyc
 build
+!/build/
+/build/*
+!/build/docker/
+/build/docker/*
+!/build/docker/install-bundle-daemon.sh
 dist
 *.swp
 *.egg-info

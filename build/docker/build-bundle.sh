@@ -7,6 +7,7 @@ set -euo pipefail
 
 OUT=${1:-/out}
 BUNDLE_NAME=${BUNDLE_NAME:-ubuntu-tweak-bundle}
+BINARY_NAME=${BINARY_NAME:-ubuntu-tweak}
 BUNDLE="$OUT/$BUNDLE_NAME"
 ROOT=/opt/bundle-root
 VENV=/opt/venv
@@ -29,6 +30,8 @@ if [ -d "$ROOT/usr" ]; then
   cp -a "$ROOT/usr/." "$BUNDLE/usr/" 2>/dev/null || true
 fi
 mkdir -p "$BUNDLE/usr/share" "$BUNDLE/usr/bin"
+install -D -m 0644 /src/data/com.ubuntu-tweak.daemon.policy.in \
+  "$BUNDLE/usr/share/polkit-1/actions/com.ubuntu-tweak.daemon.policy"
 
 # Also copy source package + data directly for robustness (setup.py on 0.8.x is quirky)
 mkdir -p "$BUNDLE/app"
@@ -179,11 +182,40 @@ cat > "$BUNDLE/bin/ubuntu-tweak" <<'LAUNCH'
 #!/usr/bin/env bash
 set -euo pipefail
 HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+case "${1:-}" in
+  install-daemon)
+    exec "$HERE/bin/daemon-integration" install
+    ;;
+  remove-daemon)
+    exec "$HERE/bin/daemon-integration" remove
+    ;;
+esac
+if [ "${EUID:-$(id -u)}" -eq 0 ]; then
+  echo "Do not run the Ubuntu Tweak GUI as root. Use install-daemon or remove-daemon for system integration." >&2
+  exit 1
+fi
 . "$HERE/libexec/env.sh"
 cd "$HERE/app"
 exec "$HERE/pyenv/2.7.18/bin/python" "$HERE/app/ubuntu-tweak" "$@"
 LAUNCH
 chmod +x "$BUNDLE/bin/ubuntu-tweak"
+
+cat > "$BUNDLE/bin/ubuntu-tweak-daemon" <<'LAUNCH'
+#!/bin/bash
+set -euo pipefail
+export HOME=/root
+export XDG_CACHE_HOME=/root/.cache
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+unset LD_LIBRARY_PATH PYTHONPATH PYTHONNOUSERSITE PYENV_ROOT \
+  UT_BUNDLE_ROOT UT_ORIG_LD_LIBRARY_PATH UT_ORIG_PYTHONPATH \
+  UT_ORIG_PYTHONNOUSERSITE UT_ORIG_PYENV_ROOT
+HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+. "$HERE/libexec/env.sh"
+cd "$HERE/app"
+exec "$HERE/pyenv/2.7.18/bin/python" "$HERE/app/data/ubuntu-tweak-daemon" "$@"
+LAUNCH
+chmod +x "$BUNDLE/bin/ubuntu-tweak-daemon"
+install -m 0755 /src/build/docker/install-bundle-daemon.sh "$BUNDLE/bin/daemon-integration"
 
 cat > "$BUNDLE/bin/ubuntu-tweak-shell" <<'LAUNCH'
 #!/usr/bin/env bash
@@ -219,3 +251,9 @@ cp "$BUNDLE/build-info.json" "$BUNDLE/app/build-info.json"
 echo ">>> creating tarball"
 tar -C "$OUT" -czf "$OUT/${BUNDLE_NAME}.tar.gz" "$BUNDLE_NAME"
 echo "BUNDLE_READY=$OUT/${BUNDLE_NAME}.tar.gz"
+
+echo ">>> creating self-extracting single-file launcher"
+makeself --nox11 "$BUNDLE" "$OUT/${BINARY_NAME}.run" \
+  "Ubuntu Tweak self-extracting bundle" ./bin/ubuntu-tweak
+chmod +x "$OUT/${BINARY_NAME}.run"
+echo "BINARY_READY=$OUT/${BINARY_NAME}.run"

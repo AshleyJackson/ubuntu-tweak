@@ -365,8 +365,7 @@ class TweakModule(Gtk.VBox):
             if type(cls.__icon__) != list:
                 if cls.__icon__.endswith('.png'):
                     icon_path = os.path.join(DATA_DIR, 'pixmaps', cls.__icon__)
-                    pixbuf = GdkPixbuf.Pixbuf.new_from_file(icon_path)
-                    pixbuf = pixbuf.scale_simple(size, size, GdkPixbuf.InterpType.BILINEAR)
+                    pixbuf = icon.get_from_file(icon_path, size=size)
                 else:
                     pixbuf = icon.get_from_name(cls.__icon__, size=size)
             else:
@@ -381,7 +380,7 @@ class TweakModule(Gtk.VBox):
             if type(cls.__icon__) != list:
                 if cls.__icon__.endswith('.png'):
                     icon_path = os.path.join(DATA_DIR, 'pixmaps', cls.__icon__)
-                    pixbuf = Gtk.gd.pixbuf_new_from_file(icon_path)
+                    pixbuf = icon.get_from_file(icon_path, size=size)
                 else:
                     pixbuf = icon.get_from_name(cls.__icon__, size=size, only_path=True)
             else:

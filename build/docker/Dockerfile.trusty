@@ -65,10 +65,10 @@ RUN echo "=== [step] GI / GTK / WebKit runtime ==="; \
 RUN echo "=== [step] packaging tools ==="; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
-      python-setuptools python-distutils-extra intltool gettext; \
+      python-setuptools python-distutils-extra intltool gettext makeself; \
     rm -rf /var/lib/apt/lists/*; \
-    dpkg-query -W python2.7 python-setuptools python-distutils-extra intltool gettext; \
-    which intltool-merge msgfmt
+    dpkg-query -W python2.7 python-setuptools python-distutils-extra intltool gettext makeself; \
+    which intltool-merge msgfmt makeself
 
 RUN echo "=== [diag] system python packaging stack ==="; \
     /usr/bin/python2.7 -c 'from __future__ import print_function; import sys, setuptools, DistUtilsExtra; print(sys.version); print("setuptools", setuptools.__version__, setuptools.__file__); print("DistUtilsExtra", DistUtilsExtra.__file__)'; \

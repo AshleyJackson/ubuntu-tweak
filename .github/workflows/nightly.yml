@@ -1,4 +1,4 @@
-name: Nightly bundle
+name: Nightly bundle and single-file launcher
 
 on:
   schedule:
@@ -56,6 +56,7 @@ jobs:
       UPDATE_REPO: ${{ github.repository }}
       BUILD_COMMIT: ${{ needs.check.outputs.sha }}
       BUNDLE_NAME: ubuntu-tweak-bundle
+      BINARY_NAME: ubuntu-tweak
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -86,17 +87,19 @@ jobs:
             -e UPDATE_REPO="$UPDATE_REPO" \
             -e BUILD_COMMIT="$BUILD_COMMIT" \
             -e BUNDLE_NAME="$BUNDLE_NAME" \
+            -e BINARY_NAME="$BINARY_NAME" \
             ut-build:14.04 \
             bash -lc 'bash /build-bundle.sh /out'
           test -f "dist/${BUNDLE_NAME}.tar.gz"
+          test -x "dist/${BINARY_NAME}.run"
 
-      - name: Smoke test bundle on a modern host
+      - name: Smoke test single-file build on a modern host
         shell: bash
         run: |
           set -euo pipefail
-          # Runs the real launcher outside the build image, so missing bundled
-          # modules or libraries fail here instead of on users' machines.
-          bash build/docker/smoke-test.sh "dist/${BUNDLE_NAME}.tar.gz" ubuntu:24.04
+          # Extracts the standalone artifact and launches that artifact itself,
+          # so packaging and startup failures surface before publishing.
+          bash build/docker/smoke-test.sh "dist/${BINARY_NAME}.run" ubuntu:24.04
 
       - name: Create checksums
         shell: bash
@@ -104,7 +107,9 @@ jobs:
           set -euo pipefail
           cd dist
           sha256sum "${BUNDLE_NAME}.tar.gz" > "${BUNDLE_NAME}.tar.gz.sha256"
+          sha256sum "${BINARY_NAME}.run" > "${BINARY_NAME}.run.sha256"
           cat "${BUNDLE_NAME}.tar.gz.sha256"
+          cat "${BINARY_NAME}.run.sha256"
 
       - name: Publish nightly prerelease
         env:
@@ -126,6 +131,8 @@ jobs:
           gh release create "$TAG" \
             "dist/${BUNDLE_NAME}.tar.gz" \
             "dist/${BUNDLE_NAME}.tar.gz.sha256" \
+            "dist/${BINARY_NAME}.run" \
+            "dist/${BINARY_NAME}.run.sha256" \
             --prerelease \
             --target "$BUILD_COMMIT" \
             --title "$TITLE" \

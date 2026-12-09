@@ -1,8 +1,11 @@
 # Docker Bundle Build
 
+For the broader application architecture, host compatibility, privileged
+daemon, and validation details, see the [documentation index](README.md).
+
 ## Goal
 
-Produce a singular, self-contained-ish Ubuntu Tweak 0.8.8 bundle using Python 2, built in an Ubuntu 14.04 Docker environment. "Self-contained-ish" means the bundle carries Python/runtime/app assets and many libraries; it still relies on compatible Linux host fundamentals and desktop/system services for full functionality.
+Build Ubuntu Tweak 0.8.8 with Python 2 in an Ubuntu 14.04 Docker environment. The build produces the updater-compatible `ubuntu-tweak-bundle.tar.gz` and a self-extracting `ubuntu-tweak.run` single-file launcher. The `.run` contains the same bundled Python/runtime/app assets and libraries, but still relies on compatible Linux host fundamentals and desktop/system services for full functionality.
 
 ## Why Ubuntu 14.04
 
@@ -16,10 +19,10 @@ Modern noble lacks the needed Python 2 GI/apt stack and has WebKit2 API/namespac
 
 ## Files
 
-- `build/docker/Dockerfile.trusty` - base image, deps, pyenv CPython 2.7.18, venv, source copy, setup.py install attempt.
-- `build/docker/build-bundle.sh` - assembles bundle directory and tarball.
-- `build/docker/run-bundle.sh` - runs build-bundle.sh in Docker (uses sudo secret-file pattern).
-- `build/docker/smoke-test.sh` - extracts tarball in container and runs imports.
+- `build/docker/Dockerfile.trusty` - base image, deps (including Makeself), pyenv CPython 2.7.18, venv, source copy, setup.py install attempt.
+- `build/docker/build-bundle.sh` - assembles the bundle directory, daemon wrapper, tarball, and self-extracting `.run`.
+- `build/docker/install-bundle-daemon.sh` - installs or removes the root-owned D-Bus/polkit integration.
+- `build/docker/smoke-test.sh` - extracts either artifact in a clean container, imports dependencies, and launches it under Xvfb.
 
 ## Dockerfile summary
 
@@ -27,7 +30,7 @@ Base: `ubuntu:14.04`
 
 Key steps:
 1. Switch APT to `archive.ubuntu.com` for Trusty (EOL); remove ESM sources.
-2. Install build deps, Python build deps, GTK/GI/WebKit/Soup typelibs, dbus/apt/python bindings, xvfb/dbus-x11, `python-distutils-extra`.
+2. Install build deps, Python build deps, GTK/GI/WebKit/Soup typelibs, dbus/apt/python bindings, xvfb/dbus-x11, `python-distutils-extra`, and Makeself.
 3. Install pyenv; build CPython 2.7.18 with `--enable-shared`.
 4. Create `/opt/venv`, upgrade pip/setuptools/wheel (Py2-compatible pins), install virtualenv.
 5. Copy source to `/src`.
@@ -39,71 +42,83 @@ Key steps:
 
 ```text
 ubuntu-tweak-bundle/
-â”œâ”€â”€ bin/
-â”‚   â”œâ”€â”€ ubuntu-tweak           # main launcher
-â”‚   â””â”€â”€ ubuntu-tweak-shell     # debug shell with bundle env
-â”œâ”€â”€ pyenv/2.7.18/              # bundled CPython build
-â”œâ”€â”€ venv/                      # bundled virtualenv
-â”œâ”€â”€ app/                       # ubuntutweak package, data/, ubuntu-tweak script, packaging files
-â”œâ”€â”€ sys-python/                # selected system dist-packages (gi, dbus, apt, lxml, cairo, aptdaemon, defer...)
-â”œâ”€â”€ usr/lib/girepository-1.0/  # typelibs
-â”œâ”€â”€ usr/share/glib-2.0/schemas/
-â”œâ”€â”€ lib64/                     # heuristically copied shared libs (ldd-based)
-â””â”€â”€ BUILD_INFO.txt
+├── bin/
+│   ├── ubuntu-tweak             # GUI launcher and daemon install/remove commands
+│   ├── ubuntu-tweak-daemon      # root daemon launcher
+│   ├── ubuntu-tweak-shell       # diagnostic Python shell
+│   └── daemon-integration      # system integration installer
+├── app/                         # application package, data, and entry point
+├── pyenv/2.7.18/                # bundled CPython
+├── venv/                        # bundled virtual environment
+├── sys-python/                  # selected system Python packages and helpers
+├── usr/                         # typelibs, schemas, plugins, and policy template
+├── lib64/                       # selected shared-library dependencies
+├── libexec/                     # launcher environment and helper tools
+├── lib/, share/, python/, env/  # additional directories created by the bundler
+├── build-info.json
+└── BUILD_INFO.txt
 ```
 
 ## Launcher environment
 
-`bin/ubuntu-tweak` sets:
+`bin/ubuntu-tweak` sources `libexec/env.sh`, then starts the bundled Python
+interpreter from `app/`. The environment points Python and GI at bundled
+packages and typelibs, sets the schema and data directories, selects bundled
+GIO and pixbuf plugins, and prepends selected libraries for the app process.
+The launcher preserves the original host library and Python variables so
+`sys-python/sitecustomize.py` can restore them for subprocesses. Do not copy
+the old environment into external helper processes; the loader settings are
+specific to the bundled application.
 
-```bash
-export PYENV_ROOT="$HERE/pyenv"
-export PATH="$HERE/pyenv/2.7.18/bin:$HERE/venv/bin:$PATH"
-export LD_LIBRARY_PATH="$HERE/lib64:${LD_LIBRARY_PATH:-}"
-export GI_TYPELIB_PATH="$HERE/usr/lib/girepository-1.0:${GI_TYPELIB_PATH:-}"
-export XDG_DATA_DIRS="$HERE/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
-export GSETTINGS_SCHEMA_DIR="$HERE/usr/share/glib-2.0/schemas:${GSETTINGS_SCHEMA_DIR:-}"
-export PYTHONPATH="$HERE/app:$HERE/sys-python:${PYTHONPATH:-}"
-export PYTHONNOUSERSITE=1
-cd "$HERE/app"
-exec "$HERE/pyenv/2.7.18/bin/python" "$HERE/app/ubuntu-tweak" "$@"
-```
-
-Running from `app/` makes `ubuntutweak.common.consts` detect source mode and use `app/data` as `DATA_DIR`.
+Running from `app/` makes `ubuntutweak.common.consts` detect source mode and use
+`app/data` as `DATA_DIR`.
 
 ## Build commands
 
-### Build image
+### Build artifacts
+
+Build the builder image and artifacts from the repository root:
 
 ```bash
-wsl -d Ubuntu-24.04 -- bash -lc 'sudo -S -p "" docker build -f /mnt/c/Users/ashley/projects/ashleyjackson/ubuntu-tweak/build/docker/Dockerfile.trusty -t ut-build:14.04 /mnt/c/Users/ashley/projects/ashleyjackson/ubuntu-tweak < /mnt/c/Users/ashley/.t3/userdata/secrets/files/56b214a9545da42b21cb9a0c33d8d836'
+docker build -f build/docker/Dockerfile.trusty -t ut-build:14.04 .
+mkdir -p dist
+docker run --rm --ulimit nofile=1024:1024 \
+  -v "$PWD/build/docker/build-bundle.sh:/build-bundle.sh:ro" \
+  -v "$PWD/dist:/out" \
+  -e BUNDLE_NAME=ubuntu-tweak-bundle \
+  -e BINARY_NAME=ubuntu-tweak \
+  ut-build:14.04 bash -lc 'bash /build-bundle.sh /out'
 ```
 
-### Export bundle
-
-The current `run-bundle.sh` runs `build-bundle.sh` in an existing image/layer and writes `/tmp/ut-out/ubuntu-tweak-bundle.tar.gz`. Review/update the image ID/tag before reuse; it may be specific to a local build layer.
+This writes `dist/ubuntu-tweak-bundle.tar.gz` for the in-app updater and `dist/ubuntu-tweak.run` as the single-file launcher. Run the smoke test against the single-file artifact before distributing it:
 
 ```bash
-wsl -d Ubuntu-24.04 -- bash /mnt/c/Users/ashley/projects/ashleyjackson/ubuntu-tweak/build/docker/run-bundle.sh \
-  /mnt/c/Users/ashley/.t3/userdata/secrets/files/56b214a9545da42b21cb9a0c33d8d836
+bash build/docker/smoke-test.sh dist/ubuntu-tweak.run ubuntu:24.04
 ```
 
-Copy artifact into workspace:
+### Enable privileged features
+
+The single-file app remains portable by default. To enable system-changing features, install the root daemon and D-Bus/polkit service files once:
 
 ```bash
-wsl -d Ubuntu-24.04 -- bash -lc 'cp /tmp/ut-out/ubuntu-tweak-bundle.tar.gz /mnt/c/Users/ashley/projects/ashleyjackson/ubuntu-tweak/build/'
+sudo dist/ubuntu-tweak.run install-daemon
 ```
+
+Then launch the app normally, without `sudo`. To remove the integration later:
+
+```bash
+sudo dist/ubuntu-tweak.run remove-daemon
+```
+
+The installer copies a root-owned runtime to `/opt/ubuntu-tweak-bundle`, registers the system D-Bus service and polkit policy, and reloads D-Bus. It refuses to overwrite unrelated files or an unmanaged installation directory.
 
 ## Smoke test
 
-`build/docker/smoke-test.sh` validates the generated tarball:
+`build/docker/smoke-test.sh` validates either the generated tarball or `.run`; the build command above shows the single-file invocation.
 
-```bash
-/test/ubuntu-tweak-bundle/bin/ubuntu-tweak-shell -c "import ubuntutweak; print(ubuntutweak.__version__)"
-xvfb-run -a /test/ubuntu-tweak-bundle/bin/ubuntu-tweak-shell -c "import gi; gi.require_version('Gtk','3.0'); from gi.repository import Gtk, WebKit; print('gtk/webkit ok')"
-```
-
-Observed result during build: `0.8.8`, `gtk/webkit ok`, `SMOKE_OK`.
+The smoke test reports each checked stage and ends with
+`=== [smoke] OK: app ran 20s with no traceback` when the default GUI run
+passes.
 
 ## Update/Sentry build metadata
 
@@ -115,8 +130,6 @@ Control with env vars:
 - `BUILD_COMMIT=<sha>`
 - runtime override: `UBUNTU_TWEAK_SENTRY_DSN=<dsn>` (or GSettings `com.ubuntu-tweak.tweak.sentry-dsn`)
 
-`run-bundle.sh` is parameterized: `run-bundle.sh <pwfile> [image]` (default `ut-build:14.04`).
-
 ## Known build caveats
 
 - **DistUtilsExtra/setup.py quirks**: `setup.cfg` has `build.i18n=True`, which only works when setuptools can see the DistUtilsExtra `build` entry point. The pyenv venv cannot, so it fails with `command 'build' has no such option 'i18n'`. The Dockerfile runs `setup.py install` with Trusty's `/usr/bin/python2.7` (plus `python-setuptools`, `python-distutils-extra`, `intltool`, `gettext`) instead.
@@ -124,7 +137,8 @@ Control with env vars:
 - **Debug builds**: `docker build --progress=plain --build-arg BUILD_DEBUG=1 ...` adds verbose pyenv compiler, apt and pip output. Every step is traced with `set -x` and prints `=== [step]`/`=== [fail]` markers. In GitHub Actions, run the workflow manually with `build_debug` enabled.
 - **Archive availability**: Trusty EOL mirrors can change; Dockerfile currently uses `archive.ubuntu.com` after checking availability.
 - **Library bundling**: `build-bundle.sh` copies all of Trusty's `dist-packages` (minus packaging tools) and the `ldd` closure of every bundled ELF plus each typelib's shared library. glibc, the GL/DRM stack, core libX11/libxcb, fontconfig/freetype and libstdc++ are left to the host. Trusty's pixbuf loaders and GIO modules are shipped and selected via env vars; `sys-python/sitecustomize.py` restores the host `LD_LIBRARY_PATH` for programs the app spawns.
-- **Modern-host smoke test**: `build/docker/smoke-test.sh <tarball> [image]` extracts the bundle in a clean distro container (default `ubuntu:24.04`), imports the runtime modules and runs the GUI under Xvfb for 20s, failing on any traceback or early exit. The nightly workflow runs it before publishing.
-- **Known runtime limits**: the root `ubuntu-tweak-daemon` is not installed by the bundle, so a warning appears and root-only features are unavailable. Modern SVG icon themes cannot be rendered by Trusty's librsvg, so no SVG loader is shipped and the app's own icons are used. Compiz settings are skipped when no compizconfig backend is installed.
-- **Large artifact**: tarball is ~73M; avoid committing casually.
+- **Modern-host smoke test**: `build/docker/smoke-test.sh <tarball|binary.run> [image]` extracts the artifact in a clean distro container (default `ubuntu:24.04`), imports runtime modules, tests staged daemon install/reinstall/removal, activates the root daemon over system D-Bus, and runs the GUI under Xvfb for 20s. It fails on activation errors, tracebacks, or an early exit. For `.run`, it also launches the self-extracting artifact itself. The nightly workflow runs it before publishing.
+- **Known runtime limits**: root-only features are unavailable until `install-daemon` is run once with administrator privileges. Modern SVG icon themes cannot be rendered by Trusty's librsvg, so no SVG loader is shipped and the app's own icons are used. Compiz settings are skipped when no compizconfig backend is installed.
+- **Large artifact**: the tarball and self-extracting `.run` are large; keep generated artifacts out of Git.
 - **Updater security**: GitHub updater refuses install when `ubuntu-tweak-bundle.tar.gz.sha256` is missing; publish checksum assets with releases.
+- **Single-file format**: `.run` is a Makeself self-extracting shell archive, not a statically linked ELF. It extracts to a temporary directory and runs the bundled launcher; GTK, D-Bus, display server, and system integration still depend on the host.

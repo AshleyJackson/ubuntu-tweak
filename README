@@ -15,3 +15,5 @@ This program is released under the GNU General Public License (GPL) version 2, s
 How to build & test
 ========================
 sudo python setup.py install
+
+To build the self-extracting single-file Linux launcher, see docs/docker-bundle.md.
