@@ -18,7 +18,7 @@
 
 import logging
 
-from gi.repository import Gtk
+from gi.repository import Gio, Gtk
 
 from ubuntutweak.gui.dialogs import *
 from ubuntutweak.gui.widgets import *
@@ -59,6 +59,19 @@ class WidgetFactory:
         enable_reset = 'enable_reset' in kwargs
         if enable_reset:
             enable_reset = kwargs.pop('enable_reset')
+
+        if kwargs.get('backend') == 'gsettings':
+            schema_id, separator, key = kwargs.get('key', '').rpartition('.')
+            schema_source = Gio.SettingsSchemaSource.get_default()
+            schema = schema_source.lookup(schema_id, True) if separator and \
+                schema_source else None
+            if schema and not schema.has_key(key):
+                log.debug('GSettings key is unavailable, skipping widget: %s' %
+                          kwargs.get('key'))
+                if enable_reset:
+                    return [None, None, None]
+                else:
+                    return [None, None]
 
         if kwargs.get('backend') == 'compiz':
             plugin_name, separator, setting_name = kwargs.get(
