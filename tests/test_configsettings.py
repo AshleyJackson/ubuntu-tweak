@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from ubuntutweak.settings.configsettings import ConfigSetting
 from ubuntutweak.settings.common import RawConfigSetting
@@ -58,6 +59,31 @@ class TestConfigSettings(unittest.TestCase):
         self.assertEqual('https://example.invalid/?q=%s&literal=100%',
                          settings.get_value('com.canonical.unity-greeter',
                                             'search-url'))
+
+    def test_missing_override_section_uses_defaults_without_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            override = os.path.join(
+                directory, '50_unity-greeter.gschema.override')
+            with open(override, 'w'):
+                pass
+            key = "%s::%s#%s" % (
+                override, 'com.canonical.unity-greeter', 'play-ready-sound')
+
+            with patch.object(ConfigSetting, 'schema_path', directory), \
+                    patch(
+                        'ubuntutweak.settings.configsettings.Schema.load_schema',
+                        return_value=True), \
+                    patch(
+                        'ubuntutweak.settings.configsettings.log.error') as error:
+                setting = ConfigSetting(key, type=bool)
+                self.assertIs(setting.get_value(), True)
+
+                # A caller-supplied false value is a real default, not a cue
+                # to use the schema default instead.
+                setting = ConfigSetting(key, default=False, type=bool)
+                self.assertIs(setting.get_value(), False)
+
+            error.assert_not_called()
 
     def get_key(self, key):
         return "%s::%s#%s" % (self.unity_greeter_override_path, 'com.canonical.unity-greeter', key)

@@ -1,3 +1,4 @@
+import configparser
 import logging
 
 log = logging.getLogger('ConfigSetting')
@@ -23,7 +24,9 @@ class ConfigSetting(RawConfigSetting):
             self._path = self.build_schema_path(self._path)
             self.key = self.build_schema_path(self.key)
             log.debug("is override schema, so update path to %s" % self._path)
-            self.schema_default = default or Schema.load_schema(self._section, self._option)
+            self.schema_default = (
+                default if default is not None
+                else Schema.load_schema(self._section, self._option))
             log.debug("schema_default is %s" % self.schema_default)
 
         log.debug("Build ConfigSetting for path: %s\n"
@@ -51,10 +54,16 @@ class ConfigSetting(RawConfigSetting):
             log.debug("ConfigSetting.get_value: %s, %s, %s" % (value, self._default, hasattr(self, 'schema_default')))
             return value
         except Exception as e:
-            log.error(e)
+            if isinstance(e, (configparser.NoSectionError,
+                              configparser.NoOptionError)):
+                log.debug("No override value for %s: %s" % (self.key, e))
+            else:
+                log.error(e)
 
-            if self._default != None or hasattr(self, 'schema_default'):
-                return self._default or getattr(self, 'schema_default')
+            if self._default is not None:
+                return self._default
+            if hasattr(self, 'schema_default'):
+                return self.schema_default
             if self._type == int:
                 return 0
             elif self._type == float:
