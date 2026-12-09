@@ -37,6 +37,7 @@ class Fonts(TweakModule):
     utext_window_title_font = _("Window title bar font:")
     utext_hinting = _("Hinting:")
     utext_antialiasing = _("Antialiasing:")
+    utext_subpixel_order = _("Subpixel order:")
 
     """Lock down some function"""
     def __init__(self):
@@ -94,7 +95,7 @@ class Fonts(TweakModule):
                     Gtk.Separator(),
                     WidgetFactory.create("ComboBox",
                         label=self.utext_hinting,
-                        key="org.gnome.settings-daemon.plugins.xsettings.hinting",
+                        key="org.gnome.desktop.interface.font-hinting",
                         values=('none', 'slight', 'medium', 'full'),
                         texts=(_('No hinting'),
                                _('Basic'),
@@ -104,11 +105,22 @@ class Fonts(TweakModule):
                         enable_reset=True),
                     WidgetFactory.create("ComboBox",
                         label=self.utext_antialiasing,
-                        key="org.gnome.settings-daemon.plugins.xsettings.antialiasing",
+                        key="org.gnome.desktop.interface.font-antialiasing",
                         values=('none', 'grayscale', 'rgba'),
                         texts=(_('No antialiasing'),
                                _('Standard grayscale antialiasing'),
                                _('Subpixel antialiasing (LCD screens only)')), 
+                        backend="gsettings",
+                        enable_reset=True),
+                    WidgetFactory.create("ComboBox",
+                        label=self.utext_subpixel_order,
+                        key="org.gnome.desktop.interface.font-rgba-order",
+                        values=('rgba', 'rgb', 'bgr', 'vrgb', 'vbgr'),
+                        texts=(_('RGBA'),
+                               _('RGB'),
+                               _('BGR'),
+                               _('Vertical RGB'),
+                               _('Vertical BGR')),
                         backend="gsettings",
                         enable_reset=True),
             )

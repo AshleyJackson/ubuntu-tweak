@@ -1,10 +1,12 @@
 import logging
 import unittest
 from io import StringIO
+from unittest.mock import patch
 
 from gi.repository import Gtk
 from ubuntutweak.factory import WidgetFactory
 from ubuntutweak.settings import compizsettings
+from ubuntutweak.tweaks import fonts
 
 class TestConfigSettings(unittest.TestCase):
     def test_widget_factory(self):
@@ -116,6 +118,58 @@ class TestConfigSettings(unittest.TestCase):
         self.assertFalse(setting)
         self.assertFalse(reset)
         self.assertEqual('', stream.getvalue())
+
+    def test_missing_gsettings_key_skips_widget_without_error_log(self):
+        stream = StringIO()
+        handler = logging.StreamHandler(stream)
+        handler.setLevel(logging.ERROR)
+        factory_logger = logging.getLogger('factory')
+        factory_logger.addHandler(handler)
+        try:
+            label, setting, reset = WidgetFactory.create(
+                'ComboBox',
+                label='Unavailable setting',
+                key='com.canonical.indicator.session.missing-key',
+                backend='gsettings',
+                enable_reset=True)
+            label_without_reset, setting_without_reset = WidgetFactory.create(
+                'ComboBox',
+                label='Unavailable setting',
+                key='com.canonical.indicator.session.missing-key',
+                backend='gsettings')
+        finally:
+            factory_logger.removeHandler(handler)
+
+        self.assertFalse(label)
+        self.assertFalse(setting)
+        self.assertFalse(reset)
+        self.assertFalse(label_without_reset)
+        self.assertFalse(setting_without_reset)
+        self.assertEqual('', stream.getvalue())
+
+    def test_fonts_module_uses_current_interface_font_settings(self):
+        requested_keys = []
+
+        def create_widget(widget, **kwargs):
+            requested_keys.append(kwargs['key'])
+            return Gtk.Label(), Gtk.Label(), Gtk.Label()
+
+        with patch.object(fonts.WidgetFactory, 'create',
+                          side_effect=create_widget):
+            fonts.Fonts()
+
+        self.assertIn('org.gnome.desktop.interface.font-hinting',
+                      requested_keys)
+        self.assertIn('org.gnome.desktop.interface.font-antialiasing',
+                      requested_keys)
+        self.assertIn('org.gnome.desktop.interface.font-rgba-order',
+                      requested_keys)
+        self.assertNotIn(
+            'org.gnome.settings-daemon.plugins.xsettings.hinting',
+            requested_keys)
+        self.assertNotIn(
+            'org.gnome.settings-daemon.plugins.xsettings.antialiasing',
+            requested_keys)
 
 if __name__ == '__main__':
     unittest.main()

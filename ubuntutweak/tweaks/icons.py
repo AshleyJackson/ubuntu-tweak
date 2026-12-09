@@ -127,7 +127,9 @@ class Icons(TweakModule):
                                                 backend="gsettings")
 
         setting_list = []
-        show_switch.connect('notify::active', self.on_show_button_changed, setting_list)
+        if show_switch is not None:
+            show_switch.connect(
+                'notify::active', self.on_show_button_changed, setting_list)
 
         for item in desktop_icons:
             setting_list.append(DesktopIcon(item))
@@ -155,7 +157,8 @@ class Icons(TweakModule):
                             notes_label,
                             *setting_list)
         self.add_start(grid_box)
-        self.on_show_button_changed(show_switch, None, setting_list)
+        if show_switch is not None:
+            self.on_show_button_changed(show_switch, None, setting_list)
 
     def on_show_button_changed(self, widget, value, setting_list):
         for item in setting_list:
