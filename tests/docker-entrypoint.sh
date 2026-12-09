@@ -9,6 +9,7 @@ export XDG_CACHE_HOME="$HOME/.cache"
 export GSETTINGS_SCHEMA_DIR=/usr/share/glib-2.0/schemas
 export GSETTINGS_BACKEND=memory
 export GCONF_CONFIG_SOURCE="xml:readwrite:$HOME/.gconf"
+export UT_DOCKER_TESTS=1
 mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" /run/dbus
 chmod 0700 "$HOME"
 
@@ -32,7 +33,8 @@ fi
 echo "=== [tests] Python 2 unit suite under Xvfb"
 xvfb-run -a -s "-screen 0 1280x1024x24" bash -c '
   eval "$(dbus-launch --sh-syntax --exit-with-session)"
-  exec /usr/bin/python2.7 -m unittest discover -s tests \
+  exec timeout --signal=TERM --kill-after=5s "${UT_TEST_TIMEOUT:-180}" \
+    /usr/bin/python2.7 -m unittest discover -s tests \
     -p "${UT_TEST_PATTERN:-test_*.py}"
 '
 

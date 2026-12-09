@@ -6,7 +6,11 @@ BUILDER_IMAGE=${UBUNTU_TWEAK_TEST_BUILDER_IMAGE:-ut-build:14.04}
 TEST_IMAGE=${UBUNTU_TWEAK_TEST_IMAGE:-ubuntu-tweak-tests:14.04}
 SMOKE_IMAGE=${UBUNTU_TWEAK_TEST_SMOKE_IMAGE:-ubuntu:24.04}
 ARTIFACTS=$(mktemp -d "${TMPDIR:-/tmp}/ubuntu-tweak-docker-tests.XXXXXX")
-trap 'rm -rf -- "$ARTIFACTS"' EXIT
+cleanup() {
+  chmod -R u+w -- "$ARTIFACTS" 2>/dev/null || true
+  rm -rf -- "$ARTIFACTS"
+}
+trap cleanup EXIT
 
 if [[ ${UBUNTU_TWEAK_TEST_SKIP_BUILDER_BUILD:-0} != 1 ]]; then
   docker build \
@@ -23,7 +27,7 @@ docker build \
 
 docker run --rm --ulimit nofile=1024:1024 "$TEST_IMAGE"
 
-docker run --rm --ulimit nofile=1024:1024 \
+docker run --rm --user "$(id -u):$(id -g)" --ulimit nofile=1024:1024 \
   -v "$ARTIFACTS:/out" \
   "$BUILDER_IMAGE" \
   bash -lc 'bash /src/build/docker/build-bundle.sh /out'

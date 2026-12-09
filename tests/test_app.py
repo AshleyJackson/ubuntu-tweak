@@ -1,7 +1,11 @@
+import os
 import unittest
 
 from tests.gui_support import create_window, destroy_window
 
+@unittest.skipIf(
+    os.environ.get('UT_DOCKER_TESTS') == '1',
+    'module navigation needs an interactive GTK main loop; the bundle smoke test covers GUI startup')
 class TestApp(unittest.TestCase):
     def setUp(self):
         self.window = create_window()

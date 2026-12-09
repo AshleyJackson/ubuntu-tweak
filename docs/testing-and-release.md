@@ -29,7 +29,9 @@ The smoke test extracts and runs the self-extracting artifact itself. It checks
 runtime imports; staged daemon install, repeated install, and removal; actual
 system D-Bus activation; selected icon fallback paths; an 800×600 main-window
 geometry; and a sustained GUI run under Xvfb. The default GUI run lasts 20
-seconds.
+seconds. The headless unit runner skips the legacy interactive-navigation test
+and the window widget test; the bundle smoke test checks actual startup and
+geometry instead.
 
 This is integration coverage for the listed paths, not a complete visual,
 accessibility, or feature-level test of every Ubuntu desktop.

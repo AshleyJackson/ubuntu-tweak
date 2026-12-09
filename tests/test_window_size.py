@@ -1,8 +1,12 @@
+import os
 import unittest
 
 from tests.gui_support import create_window, destroy_window
 
 
+@unittest.skipIf(
+    os.environ.get('UT_DOCKER_TESTS') == '1',
+    'the fresh-bundle Xvfb smoke test asserts actual 800x600 geometry')
 class TestMainWindowSize(unittest.TestCase):
     def setUp(self):
         self.window = create_window()

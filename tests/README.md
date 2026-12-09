@@ -12,8 +12,11 @@ bash tests/run-docker-tests.sh
 
 The script builds `build/docker/Dockerfile.trusty`, builds `tests/Dockerfile`,
 then runs the Python 2 test suite under Xvfb with isolated GSettings, GConf,
-and home-directory fixtures. It also builds the bundle and runs the modern-host
-smoke test against the resulting `.run`. To reuse an already-built builder image:
+and home-directory fixtures. Interactive module navigation is kept out of the
+headless unit run; the fresh-bundle smoke test exercises real GUI startup and
+checks actual window geometry. The script builds the bundle and runs that
+modern-host smoke test against the resulting `.run`. To reuse an already-built
+builder image:
 
 ```bash
 UBUNTU_TWEAK_TEST_SKIP_BUILDER_BUILD=1 \
