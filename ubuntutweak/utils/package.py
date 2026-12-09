@@ -145,13 +145,14 @@ class AptWorker(object):
             log.debug("aptdaemon.errors.NotAuthorizedError")
             # Silently ignore auth failures
             return
-        except aptdaemon.errors.TransactionFailed as error:
-            log.error("TransactionFailed: %s" % error)
-        except Exception as error:
-            log.error("TransactionFailed with unknown error: %s" % error)
-            error = aptdaemon.errors.TransactionFailed(ERROR_UNKNOWN,
-                                                       str(error))
-        dia = AptErrorDialog(error)
+        except aptdaemon.errors.TransactionFailed as failure:
+            log.error("TransactionFailed: %s" % failure)
+            dialog_error = failure
+        except Exception as failure:
+            log.error("TransactionFailed with unknown error: %s" % failure)
+            dialog_error = aptdaemon.errors.TransactionFailed(ERROR_UNKNOWN,
+                                                              str(failure))
+        dia = AptErrorDialog(dialog_error)
         dia.run()
         dia.hide()
 

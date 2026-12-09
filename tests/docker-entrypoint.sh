@@ -10,6 +10,7 @@ export GSETTINGS_SCHEMA_DIR=/usr/share/glib-2.0/schemas
 export GSETTINGS_BACKEND=memory
 export GCONF_CONFIG_SOURCE="xml:readwrite:$HOME/.gconf"
 export UT_DOCKER_TESTS=1
+export UT_PACKAGING_PYTHON=/usr/bin/python3.9
 mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" /run/dbus
 chmod 0700 "$HOME"
 

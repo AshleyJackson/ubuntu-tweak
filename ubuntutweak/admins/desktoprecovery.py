@@ -160,7 +160,8 @@ class SettingView(Gtk.TreeView):
     def update_model(self, directory):
         self.model.clear()
 
-        process = Popen(['gconftool-2', '--all-dirs', directory], stdout=PIPE)
+        process = Popen(['gconftool-2', '--all-dirs', directory],
+                        stdout=PIPE, text=True)
         stdout, stderr = process.communicate()
         if stderr:
             log.error(stderr)
@@ -225,7 +226,8 @@ class BackupProgressDialog(ProcessDialog):
         directory = self.directory
         name = self.file_name
 
-        process = Popen(['gconftool-2', '--all-dirs', directory], stdout=PIPE)
+        process = Popen(['gconftool-2', '--all-dirs', directory],
+                        stdout=PIPE, text=True)
         stdout, stderr = process.communicate()
         if stderr:
             log.error(stderr)

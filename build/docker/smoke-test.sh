@@ -58,6 +58,27 @@ for m in mods:
 sys.exit(1 if bad else 0)
 PY
 
+echo "=== [smoke] validate bundled PolicyKit policy"
+"$B/bin/ubuntu-tweak-shell" - \
+  "$B/usr/share/polkit-1/actions/com.ubuntu-tweak.daemon.policy" <<'PY' \
+  || { echo "=== [fail] bundled PolicyKit policy"; exit 1; }
+import sys
+import xml.etree.ElementTree as ET
+
+root = ET.parse(sys.argv[1]).getroot()
+actions = root.findall('action')
+assert {action.get('id') for action in actions} == {
+    'com.ubuntu-tweak.daemon.tweak',
+    'com.ubuntu-tweak.daemon.clean',
+    'com.ubuntu-tweak.daemon.edit-sources',
+}
+assert all(action.find('description') is not None and
+           action.find('message') is not None for action in actions)
+assert not root.findall('.//_description')
+assert not root.findall('.//_message')
+print('Bundled PolicyKit policy has valid descriptions and messages')
+PY
+
 echo "=== [smoke] test staged daemon install, repeat install, and removal"
 STAGE_ROOT=$(mktemp -d /tmp/ut-system-stage.XXXXXX)
 UT_INSTALL_TEST_ROOT="$STAGE_ROOT" "$B/bin/ubuntu-tweak" install-daemon \

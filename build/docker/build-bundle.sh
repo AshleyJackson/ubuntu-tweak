@@ -26,7 +26,8 @@ if [ -d "$ROOT/usr" ]; then
   cp -a "$ROOT/usr/." "$BUNDLE/usr/" 2>/dev/null || true
 fi
 mkdir -p "$BUNDLE/usr/share" "$BUNDLE/usr/bin"
-install -D -m 0644 /src/data/com.ubuntu-tweak.daemon.policy.in \
+install -D -m 0644 \
+  "$ROOT/usr/share/polkit-1/actions/com.ubuntu-tweak.daemon.policy" \
   "$BUNDLE/usr/share/polkit-1/actions/com.ubuntu-tweak.daemon.policy"
 
 # Also copy source package + data directly for robustness (setup.py on 0.8.x is quirky)
@@ -88,9 +89,7 @@ install -m 0644 /src/data/com.ubuntu-tweak.tweak.gschema.xml \
   "$BUNDLE/usr/share/glib-2.0/schemas/com.ubuntu-tweak.tweak.gschema.xml"
 for po in /src/po/*.po; do
   language=$(basename "$po" .po)
-  mkdir -p "$BUNDLE/usr/share/locale/$language/LC_MESSAGES"
-  msgfmt "$po" -o \
-    "$BUNDLE/usr/share/locale/$language/LC_MESSAGES/ubuntu-tweak.mo"
+  test -f "$BUNDLE/usr/share/locale/$language/LC_MESSAGES/ubuntu-tweak.mo"
 done
 glib-compile-schemas "$BUNDLE/usr/share/glib-2.0/schemas"
 
