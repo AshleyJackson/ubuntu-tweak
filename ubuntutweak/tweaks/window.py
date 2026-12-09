@@ -57,7 +57,7 @@ class Window(TweakModule):
     def __init__(self):
         TweakModule.__init__(self, 'window.ui')
 
-        close_pattern = re.compile('\w+')
+        close_pattern = re.compile(r'\w+')
 
         only_close_switch = Gtk.Switch()
         only_close_switch.connect('notify::active', self.on_switch_activate)

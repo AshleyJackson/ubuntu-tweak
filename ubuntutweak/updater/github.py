@@ -5,7 +5,7 @@ import os
 import re
 import shutil
 import tempfile
-import urllib2
+import urllib.request, urllib.error, urllib.parse
 
 from ubuntutweak.common.consts import VERSION
 from ubuntutweak.common.metadata import get_build_metadata
@@ -36,8 +36,8 @@ def _http_get(url, headers=None, timeout=15):
     }
     if headers:
         req_headers.update(headers)
-    req = urllib2.Request(url, headers=req_headers)
-    resp = urllib2.urlopen(req, timeout=timeout)
+    req = urllib.request.Request(url, headers=req_headers)
+    resp = urllib.request.urlopen(req, timeout=timeout)
     try:
         return resp.read(), resp.info()
     finally:

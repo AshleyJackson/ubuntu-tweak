@@ -1,4 +1,4 @@
-ARG BUILDER_IMAGE=ut-build:14.04
+ARG BUILDER_IMAGE=ut-build:3.9
 FROM ${BUILDER_IMAGE}
 
 COPY . /src

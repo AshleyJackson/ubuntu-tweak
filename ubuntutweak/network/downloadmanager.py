@@ -1,10 +1,10 @@
-#!/usr/bin/python
+#!/usr/bin/env python3
 # coding: utf-8
 
 import os
 import logging
-import urllib
-import thread
+import urllib.request, urllib.parse, urllib.error
+import _thread
 import socket
 
 from gi.repository import Gtk
@@ -55,7 +55,7 @@ class Downloader(GObject.GObject):
 
         self.save_to = os.path.join(self.tempdir, os.path.basename(self.url))
         try:
-            urllib.urlretrieve(self.url, self.save_to, self.update_progress)
+            urllib.request.urlretrieve(self.url, self.save_to, self.update_progress)
         except socket.timeout:
             self.emit('error')
 
@@ -125,7 +125,7 @@ class DownloadDialog(BusyDialog):
             return True
 
     def run(self):
-        thread.start_new_thread(self._download_thread, ())
+        _thread.start_new_thread(self._download_thread, ())
         return super(DownloadDialog, self).run()
 
     def destroy(self):

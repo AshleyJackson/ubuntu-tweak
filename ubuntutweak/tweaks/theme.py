@@ -107,7 +107,7 @@ class Theme(TweakModule):
     def on_file_set(self, widget):
         try:
             tf = ThemeFile(widget.get_filename())
-        except Exception, e:
+        except Exception as e:
             log.error(e)
             ErrorDialog(message=_('Theme file is invalid')).launch()
         else:

@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/env python3
 # coding: utf-8
 
 # Ubuntu Tweak - PyGTK based desktop configure tool
@@ -24,6 +24,9 @@ import sys
 import gettext
 import shutil
 import subprocess
+
+import gi
+gi.require_version('Gtk', '3.0')
 
 from gi.repository import Gtk, Gio, GObject
 
@@ -66,12 +69,12 @@ class FileOperation:
                 if not os.path.exists(dest):
                     shutil.copy(source, dest)
                 else:
-                    ErrorDialog(_('The file "%s" already exists!') % dest.decode('utf-8')).launch()
+                    ErrorDialog(_('The file "%s" already exists!') % dest).launch()
             elif os.path.isdir(source):
                 if not os.path.exists(dest):
                     shutil.copytree(source, dest)
                 else:
-                    ErrorDialog(_('The folder "%s" already exists!') % dest.decode('utf-8')).launch()
+                    ErrorDialog(_('The folder "%s" already exists!') % dest).launch()
 
     @classmethod
     def do_move(cls, source, dest):
@@ -79,7 +82,7 @@ class FileOperation:
             if not os.path.exists(dest):
                 shutil.move(source, dest)
             else:
-                ErrorDialog(_('The target "%s" already exists!') % dest.decode('utf-8')).launch()
+                ErrorDialog(_('The target "%s" already exists!') % dest).launch()
 
     @classmethod
     def do_link(cls, source, dest):
@@ -87,7 +90,7 @@ class FileOperation:
             if not os.path.exists(dest):
                 os.symlink(source, dest)
             else:
-                ErrorDialog(_('The target "%s" already exists!') % dest.decode('utf-8')).launch()
+                ErrorDialog(_('The target "%s" already exists!') % dest).launch()
 
     @classmethod
     def do_hard_link(cls, source, dest):
@@ -99,7 +102,7 @@ class FileOperation:
                 if not os.path.exists(dest):
                     os.link(source, dest)
                 else:
-                    ErrorDialog(_('The target "%s" already exists!') % dest.decode('utf-8')).launch()
+                    ErrorDialog(_('The target "%s" already exists!') % dest).launch()
 
     @classmethod
     def copy(cls, source, dest):

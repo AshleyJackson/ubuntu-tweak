@@ -121,7 +121,7 @@ class LoginSettings(TweakModule):
                 pixbuf = GdkPixbuf.Pixbuf.new_from_file(background_path)
                 pixbuf = pixbuf.scale_simple(160, 120, GdkPixbuf.InterpType.NEAREST)
                 self.background_image.set_from_pixbuf(pixbuf)
-            except Exception, e:
+            except Exception as e:
                 log.error("Loading background failed, message is %s" % e)
 
     def _get_desktop_background_path(self):
@@ -174,7 +174,7 @@ class LoginSettings(TweakModule):
         filename = dialog.get_preview_filename()
         try:
             pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_size(filename, 128, 128)
-        except Exception, e:
+        except Exception as e:
             log.error(e)
             pixbuf = None
 

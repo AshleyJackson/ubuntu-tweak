@@ -2,8 +2,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BUILDER_IMAGE=${UBUNTU_TWEAK_TEST_BUILDER_IMAGE:-ut-build:14.04}
-TEST_IMAGE=${UBUNTU_TWEAK_TEST_IMAGE:-ubuntu-tweak-tests:14.04}
+BUILDER_IMAGE=${UBUNTU_TWEAK_TEST_BUILDER_IMAGE:-ut-build:3.9}
+TEST_IMAGE=${UBUNTU_TWEAK_TEST_IMAGE:-ubuntu-tweak-tests:3.9}
 SMOKE_IMAGE=${UBUNTU_TWEAK_TEST_SMOKE_IMAGE:-ubuntu:24.04}
 ARTIFACTS=$(mktemp -d "${TMPDIR:-/tmp}/ubuntu-tweak-docker-tests.XXXXXX")
 cleanup() {
@@ -14,7 +14,7 @@ trap cleanup EXIT
 
 if [[ ${UBUNTU_TWEAK_TEST_SKIP_BUILDER_BUILD:-0} != 1 ]]; then
   docker build \
-    -f "$ROOT/build/docker/Dockerfile.trusty" \
+    -f "$ROOT/build/docker/Dockerfile.py39" \
     -t "$BUILDER_IMAGE" \
     "$ROOT"
 fi

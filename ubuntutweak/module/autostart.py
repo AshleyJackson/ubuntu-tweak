@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/env python3
 
 # Ubuntu Tweak - PyGTK based desktop configuration tool
 #
@@ -33,7 +33,7 @@ from ubuntutweak.utils import icon
     COLUMN_ICON,
     COLUMN_PROGRAM,
     COLUMN_PATH,
-) = range(4)
+) = list(range(4))
 
 class AutoStartDialog(gtk.Dialog):
     """The dialog used to add or edit the autostart program"""
@@ -141,20 +141,15 @@ class AutoStartItem(gtk.TreeView):
         if not os.path.exists(self.userdir): os.mkdir(self.userdir)
 
         #get the item with full-path from the dirs
-        self.useritems = map(lambda path: "%s/%s" % (self.userdir, path), 
-                                                    os.listdir(self.userdir))
+        self.useritems = ["%s/%s" % (self.userdir, path) for path in os.listdir(self.userdir)]
 
         etc_items = []
         gnome_items = []
         if os.path.exists(self.etc_dir):
-            etc_items = map(lambda path: "%s/%s" % (self.etc_dir, path),
-                        filter(lambda i: i not in os.listdir(self.userdir), 
-                                                    os.listdir(self.etc_dir)))
+            etc_items = ["%s/%s" % (self.etc_dir, path) for path in [i for i in os.listdir(self.etc_dir) if i not in os.listdir(self.userdir)]]
 
         if os.path.exists(self.gnome_dir):
-            gnome_items = map(lambda path: "%s/%s" % (self.gnome_dir, path),
-                        filter(lambda i: i not in os.listdir(self.userdir), 
-                                                    os.listdir(self.gnome_dir)))
+            gnome_items = ["%s/%s" % (self.gnome_dir, path) for path in [i for i in os.listdir(self.gnome_dir) if i not in os.listdir(self.userdir)]]
 
         self.systemitems = etc_items + gnome_items
 

@@ -156,7 +156,7 @@ class ClipPage(Gtk.VBox, GuiBuilder):
                     clip.connect('load_feature', self.on_clip_load_feature)
                     clip.show_all()
                     self.clipvbox.pack_start(clip, False, False, 0)
-                except Exception, e:
+                except Exception as e:
                     log.error(traceback.print_exc())
                     if name in self.clips_settings.get_value():
                         new_list = self.clips_settings.get_value().remove(name)

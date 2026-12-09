@@ -13,7 +13,13 @@ This program is released under the GNU General Public License (GPL) version 2, s
 
 
 How to build & test
-========================
-sudo python setup.py install
+===================
 
-To build the self-extracting single-file Linux launcher, see docs/docker-bundle.md.
+The project requires Python 3.9 or newer. To build the bundled Linux
+application and run its Docker tests, see docs/docker-bundle.md and
+tests/README.md.
+
+For a normal source installation, install the Python build dependencies,
+gettext (msgfmt), and intltool, then run `python3 setup.py install`. The
+install builds the translated desktop entry, PolicyKit policy, and message
+catalogues.

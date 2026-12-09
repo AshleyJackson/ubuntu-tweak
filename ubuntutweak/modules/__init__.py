@@ -4,7 +4,6 @@ import glob
 import logging
 import inspect
 import traceback
-from new import classobj
 
 from gi.repository import GObject, Gtk, Gdk, GdkPixbuf
 
@@ -14,10 +13,6 @@ from ubuntutweak.common.consts import DATA_DIR, CONFIG_ROOT, IS_INSTALLED
 from ubuntutweak.common.debug import run_traceback, log_traceback, open_bug_report
 
 log = logging.getLogger('ModuleLoader')
-
-def module_cmp(m1, m2):
-    return cmp(m1.get_title(), m2.get_title())
-
 
 class ModuleLoader:
     # the key will like this: 'Compiz': <class 'ubuntutweak.tweaks.compiz.Compiz'
@@ -55,7 +50,7 @@ class ModuleLoader:
             try:
                 m = __import__('ubuntutweak.%s' % self.feature, fromlist='ubuntutweak')
                 self.do_folder_import(m.__path__[0])
-            except ImportError, e:
+            except ImportError as e:
                 log.error(e)
 
         # Second import user plugins
@@ -68,7 +63,7 @@ class ModuleLoader:
     def fuzz_search(cls, text):
         modules = []
         text = text.lower()
-        for k, v in cls.fuzz_search_table.items():
+        for k, v in list(cls.fuzz_search_table.items()):
             if text in k and v not in modules:
                 modules.append(v)
 
@@ -119,7 +114,7 @@ class ModuleLoader:
                     if name not in cls.search_loaded_table:
                         cls.search_loaded_table[name] = feature, module
                     return feature, module
-            except ImportError, e:
+            except ImportError as e:
                 log.error(traceback.print_exc())
 
         return 'overview', None
@@ -162,7 +157,7 @@ class ModuleLoader:
 
         try:
             package = __import__(module_name)
-        except Exception, e:
+        except Exception as e:
             Broken = create_broken_module_class(module_name)
             self.module_table[Broken.get_name()] = Broken
             self.category_table['broken'][Broken.get_name()] = Broken
@@ -210,7 +205,7 @@ class ModuleLoader:
                    v.is_active():
                        return True
             return False
-        except Exception, e:
+        except Exception as e:
             log_traceback(log)
             return False
 
@@ -219,8 +214,8 @@ class ModuleLoader:
             yield k, v
 
     def get_modules_by_category(self, category):
-        modules = self.category_table.get(category).values()
-        modules.sort(module_cmp)
+        modules = list(self.category_table.get(category).values())
+        modules.sort(key=lambda module: module.get_title())
         return modules
 
     def get_module(self, name):
@@ -406,12 +401,12 @@ class TweakModule(Gtk.VBox):
 def create_broken_module_class(name):
     module_name = 'Broken%s' % name.title()
 
-    return classobj(module_name,
-                    (BrokenModule,),
-                    {'__name__': module_name,
-                     '__title__': name,
-                     '__category__': 'broken',
-                     'error_view': run_traceback('error', textview_only=True)})
+    return type(module_name,
+                (BrokenModule,),
+                {'__module__': __name__,
+                 '__title__': name,
+                 '__category__': 'broken',
+                 'error_view': run_traceback('error', textview_only=True)})
 
 
 class BrokenModule(TweakModule):
@@ -421,7 +416,7 @@ class BrokenModule(TweakModule):
         TweakModule.__init__(self, 'brokenmodule.ui')
 
         if '/etc/apt/apt.conf.d' in self.get_error():
-            p = re.compile('(/etc/apt/apt.conf.d/[\w-]+)')
+            p = re.compile(r'(/etc/apt/apt.conf.d/[\w-]+)')
             broken_file = p.findall(self.get_error())[0]
             self.message_label.set_text(_("Ubuntu Tweak has detected that your"
              " apt configuration is broken.\nTry to fix by following steps:\n"
@@ -430,7 +425,7 @@ class BrokenModule(TweakModule):
              "%(broken_file)s\n\nOr you can submit the Error Message to the "
              "developer for help:" % {'broken_file': broken_file}))
         elif '/etc/apt/sources.list.d/' in self.get_error():
-            p = re.compile('(/etc/apt/sources.list.d/[\w-]+)')
+            p = re.compile(r'(/etc/apt/sources.list.d/[\w-]+)')
             broken_file = p.findall(self.get_error())[0]
 
             self.message_label.set_text(_("Ubuntu Tweak has detected that your"

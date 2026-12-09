@@ -16,9 +16,6 @@
 # along with Ubuntu Tweak; if not, write to the Free Software Foundation, Inc.,
 # 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA
 
-import sys
-reload(sys)
-sys.setdefaultencoding('utf8')
 import os
 import logging
 
@@ -39,7 +36,7 @@ log = logging.getLogger('FileType')
 class CateView(Gtk.TreeView):
     (COLUMN_ICON,
      COLUMN_TITLE,
-     COLUMN_CATE) = range(3)
+     COLUMN_CATE) = list(range(3))
 
     MIMETYPE = [
         (_('Audio'), 'audio', 'audio-x-generic'), 
@@ -98,7 +95,7 @@ class TypeView(Gtk.TreeView):
      TYPE_ICON,
      TYPE_DESCRIPTION,
      TYPE_APPICON,
-     TYPE_APP) = range(5)
+     TYPE_APP) = list(range(5))
 
     def __init__(self):
         GObject.GObject.__init__(self)
@@ -211,7 +208,7 @@ class AddAppDialog(GObject.GObject):
 
     (ADD_TYPE_APPINFO,
      ADD_TYPE_APPLOGO,
-     ADD_TYPE_APPNAME) = range(3)
+     ADD_TYPE_APPNAME) = list(range(3))
 
     def __init__(self, type, parent):
         super(AddAppDialog, self).__init__()
@@ -333,7 +330,7 @@ class TypeEditDialog(GObject.GObject):
      EDIT_TYPE_TYPE,
      EDIT_TYPE_APPINFO,
      EDIT_TYPE_APPLOGO,
-     EDIT_TYPE_APPNAME) = range(5)
+     EDIT_TYPE_APPNAME) = list(range(5))
 
     def __init__(self, types, parent):
         super(TypeEditDialog, self).__init__()
@@ -488,10 +485,10 @@ class TypeEditDialog(GObject.GObject):
                         appname not in default_list):
                         default_list.append(appname)
 
-                    if not app_dict.has_key(appname):
+                    if appname not in app_dict:
                         app_dict[appname] = appinfo
 
-            for appname, appinfo in app_dict.items():
+            for appname, appinfo in list(app_dict.items()):
                 applogo = icon.get_from_app(appinfo)
 
                 if len(default_list) == 1 and appname in default_list:

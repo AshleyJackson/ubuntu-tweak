@@ -3,10 +3,13 @@
 import dbus.mainloop.glib
 from gi.repository import Gdk, GObject, Gtk
 
-Gdk.threads_init()
-GObject.threads_init()
+if hasattr(Gdk, 'threads_init'):
+    Gdk.threads_init()
+if hasattr(GObject, 'threads_init'):
+    GObject.threads_init()
 dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
-dbus.mainloop.glib.threads_init()
+if hasattr(dbus.mainloop.glib, 'threads_init'):
+    dbus.mainloop.glib.threads_init()
 
 Gtk.init([])
 
@@ -19,7 +22,7 @@ class _NoopSplashWindow(object):
 
 
 def _unwrap_post_ui_lock(function):
-    closure = dict(zip(function.func_code.co_freevars, function.func_closure))
+    closure = dict(list(zip(function.__code__.co_freevars, function.__closure__)))
     return closure['func'].cell_contents
 
 

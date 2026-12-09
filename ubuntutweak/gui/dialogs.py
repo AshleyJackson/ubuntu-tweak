@@ -16,7 +16,7 @@
 # along with Ubuntu Tweak; if not, write to the Free Software Foundation, Inc.,
 # 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA
 
-import thread
+import _thread
 
 from gi.repository import GObject, Gtk, Gdk, Pango, Vte
 

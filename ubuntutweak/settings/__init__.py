@@ -1,1 +1,1 @@
-from gsettings import GSetting
+from .gsettings import GSetting

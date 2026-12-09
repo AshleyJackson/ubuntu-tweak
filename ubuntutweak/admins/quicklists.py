@@ -53,7 +53,7 @@ def save_to_user(func):
             current_list = launcher_setting.get_value()
             try:
                 index = current_list.index(self.get_system_desktop_file())
-            except Exception, e:
+            except Exception as e:
                 log.debug(e)
                 index = current_list.index(os.path.basename(self.get_system_desktop_file()))
 
@@ -84,7 +84,7 @@ class NewDesktopEntry(DesktopEntry):
     def get_actions(self):
         enabled_actions = self.get(self.mode, list=True)
 
-        actions = self.groups()
+        actions = list(self.groups())
         actions.remove(self.defaultGroup)
 
         for action in actions: 
@@ -105,9 +105,9 @@ class NewDesktopEntry(DesktopEntry):
 
     def get_action_full_name(self, action):
         if self.mode == self.shortcuts_key:
-            return u'%s Shortcut Group' % action
+            return '%s Shortcut Group' % action
         else:
-            return u'Desktop Action %s' % action
+            return 'Desktop Action %s' % action
 
     @log_func(log)
     def get_name_by_action(self, action):
@@ -218,13 +218,13 @@ class QuickLists(TweakModule):
     (DESKTOP_FILE,
      DESKTOP_ICON,
      DESKTOP_NAME,
-     DESKTOP_ENTRY) = range(4)
+     DESKTOP_ENTRY) = list(range(4))
 
     (ACTION_NAME,
      ACTION_FULLNAME,
      ACTION_EXEC,
      ACTION_ENABLED,
-     ACTION_ENTRY) = range(5)
+     ACTION_ENTRY) = list(range(5))
 
     QUANTAL_SPECIFIC_ITEMS = {
         'unity://running-apps': _('Running Apps'),
@@ -232,7 +232,7 @@ class QuickLists(TweakModule):
         'unity://devices': _('Devices')
     }
 
-    UNITY_WEBAPPS_ACTION_PATTERN = re.compile('^S\d{1}$')
+    UNITY_WEBAPPS_ACTION_PATTERN = re.compile(r'^S\d{1}$')
 
     def __init__(self):
         TweakModule.__init__(self, 'quicklists.ui')
@@ -276,9 +276,9 @@ class QuickLists(TweakModule):
                                         icon.get_from_name(entry.getIcon(), size=32),
                                         entry.getName(),
                                         entry))
-            except Exception, e:
+            except Exception as e:
                 log_traceback(log)
-                if path in self.QUANTAL_SPECIFIC_ITEMS.keys():
+                if path in list(self.QUANTAL_SPECIFIC_ITEMS.keys()):
                     self.icon_model.append((path,
                                             icon.get_from_name('plugin-unityshell', size=32),
                                             self.QUANTAL_SPECIFIC_ITEMS[path],

@@ -40,7 +40,7 @@ class Shortcuts(TweakModule):
      COLUMN_COMMAND,
      COLUMN_KEY,
      COLUMN_EDITABLE,
-    ) = range(7)
+    ) = list(range(7))
 
     def __init__(self):
         TweakModule.__init__(self)

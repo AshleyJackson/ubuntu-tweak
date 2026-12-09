@@ -155,7 +155,7 @@ class JanitorCachePlugin(JanitorPlugin):
     def __str__(self):
         try:
             return self.__module__.split('.')[-1]
-        except Exception, e:
+        except Exception as e:
             return "%s Plugin" % self.__title__
 
     @classmethod
@@ -202,7 +202,7 @@ class JanitorCachePlugin(JanitorPlugin):
                 else:
                     os.remove(cruft.get_path())
                 self.emit('object_cleaned', cruft, index + 1)
-            except Exception, e:
+            except Exception as e:
                 log.error(run_traceback(e))
                 self.emit('clean_error', cruft.get_name())
                 break
@@ -267,7 +267,7 @@ class JanitorCachePlugin(JanitorPlugin):
                     continue
 
             self.emit('scan_finished', True, count, total_size)
-        except Exception, e:
+        except Exception as e:
             log.error(e)
             self.emit('scan_error', e)
 
@@ -285,7 +285,7 @@ class JanitorPage(Gtk.VBox, GuiBuilder):
      JANITOR_DISPLAY,
      JANITOR_PLUGIN,
      JANITOR_SPINNER_ACTIVE,
-     JANITOR_SPINNER_PULSE) = range(7)
+     JANITOR_SPINNER_PULSE) = list(range(7))
 
     (RESULT_CHECK,
      RESULT_ICON,
@@ -293,7 +293,7 @@ class JanitorPage(Gtk.VBox, GuiBuilder):
      RESULT_DISPLAY,
      RESULT_DESC,
      RESULT_PLUGIN,
-     RESULT_CRUFT) = range(7)
+     RESULT_CRUFT) = list(range(7))
 
     max_janitor_view_width = 0
 
@@ -705,7 +705,7 @@ class JanitorPage(Gtk.VBox, GuiBuilder):
         '''plugin_dict: {plugin: {cruft: iter}}'''
         try:
             yield PolkitAction(PK_ACTION_CLEAN).do_authenticate()
-        except Exception, e:
+        except Exception as e:
             log.debug(e)
             return
 
@@ -753,7 +753,7 @@ class JanitorPage(Gtk.VBox, GuiBuilder):
             self.janitor_view.scroll_to_cell(self.janitor_model.get_path(plugin_iter))
 
             t = threading.Thread(target=plugin.clean_cruft,
-                                 kwargs={'cruft_list': cruft_dict.keys(),
+                                 kwargs={'cruft_list': list(cruft_dict.keys()),
                                          'parent': self.get_toplevel()})
 
             for row in self.result_model:

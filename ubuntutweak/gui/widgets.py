@@ -116,7 +116,7 @@ class Switch(Gtk.Switch, SettingWidget):
                 self.get_setting().set_value(self._on)
             else:
                 self.get_setting().set_value(self._off)
-        except Exception, e:
+        except Exception as e:
             log.error(e)
             self.on_value_changed(self, None)
 
@@ -335,7 +335,7 @@ class Scale(Gtk.Scale, SettingWidget):
             self.add_mark(default or self.get_setting().get_schema_value(),
                           Gtk.PositionType.BOTTOM,
                           '')
-        except Exception, e:
+        except Exception as e:
             log.error(e)
 
         self.set_value_pos(Gtk.PositionType.RIGHT)

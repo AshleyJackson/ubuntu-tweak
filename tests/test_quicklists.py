@@ -62,9 +62,9 @@ class TestQuicklists(unittest.TestCase):
         return path
 
     def test_quicklists(self):
-        print self.entry3.groups()
-        print self.entry3.get('Actions')
-        print self.entry3.get('X-Ayatana-Desktop-Shortcuts')
+        print(self.entry3.groups())
+        print(self.entry3.get('Actions'))
+        print(self.entry3.get('X-Ayatana-Desktop-Shortcuts'))
         self.assertEqual(6, len(self.entry.groups()))
         self.assertEqual(5, len(self.entry.get_actions()))
         self.assertEqual(self.admin_name, self.entry.get('Name', self.admin_gruop))

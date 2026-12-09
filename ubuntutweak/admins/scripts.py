@@ -37,11 +37,9 @@ log = logging.getLogger('Script')
 class AbstractScripts(object):
     system_dir = os.path.join(CONFIG_ROOT, 'scripts')
 
-    try:
-        _modern_nautilus = int(platform.dist()[1][0:2]) >= 13
-    except ValueError:
-        # Debian-based hosts report e.g. "trixie/sid"; anything that new uses the new path.
-        _modern_nautilus = True
+    # Python 3 targets current desktop environments. Python 3 removed
+    # platform.dist(), so use the modern per-user scripts location.
+    _modern_nautilus = True
 
     if _modern_nautilus:
         user_dir = os.path.expanduser('~/.local/share/nautilus/scripts')
@@ -82,7 +80,7 @@ class DefaultScripts(AbstractScripts):
     def create(self):
         if not os.path.exists(self.system_dir):
             os.makedirs(self.system_dir)
-        for file, des in self.scripts.items():
+        for file, des in list(self.scripts.items()):
             realname = '%s' % des
             if not os.path.exists(os.path.join(self.system_dir,realname)):
                 shutil.copy(os.path.join(DATA_DIR, 'scripts/%s' % file), os.path.join(self.system_dir,realname))
@@ -109,7 +107,7 @@ class EnableScripts(DirView, AbstractScripts):
     (COLUMN_ICON,
      COLUMN_TITLE,
      COLUMN_PATH,
-     COLUMN_EDITABLE) = range(4)
+     COLUMN_EDITABLE) = list(range(4))
 
     def __init__(self):
         DirView.__init__(self, self.user_dir)

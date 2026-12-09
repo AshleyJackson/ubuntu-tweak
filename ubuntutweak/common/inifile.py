@@ -22,11 +22,12 @@ class IniFile:
 
         # parse file
         try:
-            file(filename, 'r')
-        except IOError:
+            with open(filename, encoding='utf-8') as config_file:
+                lines = config_file.readlines()
+        except OSError:
             return
 
-        for line in file(filename,'r'):
+        for line in lines:
             line = line.strip()
             # empty line
             if not line:
@@ -47,7 +48,7 @@ class IniFile:
         self.filename = filename
 
     def get(self, key):
-        if key not in self.content.keys():
+        if key not in list(self.content.keys()):
             self.set(key, "")
         return self.content[key]
 
@@ -64,7 +65,7 @@ class IniFile:
             os.makedirs(os.path.dirname(filename))
 
         fp = codecs.open(filename, 'w')
-        for (key, value) in self.content.items():
+        for (key, value) in list(self.content.items()):
             fp.write("%s=%s\n" % (key, value))
         fp.write("\n")
 
@@ -72,12 +73,12 @@ class IniFile:
         self.content[key] = value
 
     def removeKey(self, key):
-        for (name, value) in self.content.items():
+        for (name, value) in list(self.content.items()):
             if key == name:
                 del self.content[name]
 
     def hasKey(self, key):
-        if self.content.has_key(key):
+        if key in self.content:
             return True
         else:
             return False

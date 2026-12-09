@@ -39,7 +39,7 @@ class DirView(Gtk.TreeView, CommonView):
     (DIR_ICON,
      DIR_TITLE,
      DIR_PATH,
-     DIR_EDITABLE) = range(4)
+     DIR_EDITABLE) = list(range(4))
 
 
     def __init__(self, dir):
@@ -298,7 +298,7 @@ class DirView(Gtk.TreeView, CommonView):
 class FlatView(Gtk.TreeView, CommonView):
     (FLAT_ICON,
      FLAT_TITLE,
-     FLAT_PATH) = range(3)
+     FLAT_PATH) = list(range(3))
 
     def __init__(self, dir, exclude_dir=None):
         GObject.GObject.__init__(self)

@@ -3,10 +3,12 @@ import tempfile
 import unittest
 
 from ubuntutweak.settings.configsettings import ConfigSetting
+from ubuntutweak.settings.common import RawConfigSetting
 
 class TestConfigSettings(unittest.TestCase):
     def setUp(self):
-        self.unity_greeter_override_file = tempfile.NamedTemporaryFile(delete=False)
+        self.unity_greeter_override_file = tempfile.NamedTemporaryFile(
+            mode='w', delete=False)
         self.unity_greeter_override_file.write("[com.canonical.unity-greeter]\n"
         "draw-grid = true\n"
         "play-ready-sound = false\n"
@@ -43,6 +45,19 @@ class TestConfigSettings(unittest.TestCase):
         #try again the fuzz type for str
         background_setting = ConfigSetting(self.get_key('background'))
         self.assertEqual("/usr/share/backgrounds/The_Forbidden_City_by_Daniel_Mathis.jpg", background_setting.get_value())
+
+    def test_literal_percent_in_values(self):
+        with open(self.unity_greeter_override_path, 'a') as config:
+            config.write("search-url = 'https://example.invalid/?q=%s'\n")
+        settings = RawConfigSetting(self.unity_greeter_override_path, type=str)
+        self.assertEqual('https://example.invalid/?q=%s',
+                         settings.get_value('com.canonical.unity-greeter',
+                                            'search-url'))
+        settings.set_value('com.canonical.unity-greeter', 'search-url',
+                           'https://example.invalid/?q=%s&literal=100%')
+        self.assertEqual('https://example.invalid/?q=%s&literal=100%',
+                         settings.get_value('com.canonical.unity-greeter',
+                                            'search-url'))
 
     def get_key(self, key):
         return "%s::%s#%s" % (self.unity_greeter_override_path, 'com.canonical.unity-greeter', key)

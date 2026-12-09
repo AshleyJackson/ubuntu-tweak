@@ -61,7 +61,7 @@ class UserdirFile(IniFile):
 
     def get_items(self):
         dict = {}
-        for userdir in self.XDG_DIRS.keys():
+        for userdir in list(self.XDG_DIRS.keys()):
             prefix = self.get(userdir).strip('"').split("/")[0]
             if prefix:
                 path = os.getenv("HOME") + "/"  + "/".join(self.get(userdir).strip('"').split("/")[1:])
@@ -74,7 +74,7 @@ class UserdirFile(IniFile):
 
     def items(self):
         dict = {}
-        for userdir in self.XDG_DIRS.keys():
+        for userdir in list(self.XDG_DIRS.keys()):
             prefix = self.get(userdir).strip('"').split("/")[0]
             if prefix:
                 path = os.getenv("HOME") + "/"  + "/".join(self.get(userdir).strip('"').split("/")[1:])
@@ -83,7 +83,7 @@ class UserdirFile(IniFile):
 
             dict[userdir] = path
 
-        return dict.items()
+        return list(dict.items())
 
     def set_userdir(self, userdir, fullpath):
         dirname = '/'.join(fullpath.split('/')[:3])
@@ -125,7 +125,7 @@ class UserdirView(Gtk.TreeView):
      COLUMN_NAME,
      COLUMN_DIR,
      COLUMN_PATH,
-    ) = range(4)
+    ) = list(range(4))
 
     def __init__(self):
         GObject.GObject.__init__(self)
@@ -192,7 +192,7 @@ class UserdirView(Gtk.TreeView):
                               GObject.TYPE_STRING,
                               GObject.TYPE_STRING)
 
-        for dir, path in self.uf.items():
+        for dir, path in list(self.uf.items()):
             pixbuf = self.uf.get_xdg_icon(dir)
             name = self.uf.get_display(dir)
 

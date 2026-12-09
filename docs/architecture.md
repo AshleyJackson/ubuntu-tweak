@@ -1,10 +1,10 @@
 # Application Architecture
 
-Ubuntu Tweak is a legacy GTK desktop application for changing desktop and
-system settings. The current version is 0.8.8 and its application code targets
-Python 2.7 and GTK 3. The single-file distribution bundles the old Python
-runtime and application dependencies, while continuing to use selected host
-desktop and system services.
+Ubuntu Tweak is a GTK desktop application for changing desktop and system
+settings. The current version is 0.8.8 and its migrated application code targets
+Python 3.9 and GTK 3. The single-file distribution bundles CPython 3.9 and
+selected dependencies, while continuing to use host desktop and system
+services where appropriate.
 
 ## Application process
 
@@ -34,12 +34,12 @@ installation paths and lifecycle.
 
 ## Distribution boundary
 
-The legacy runtime is assembled in an Ubuntu 14.04 build environment. The
-resulting tarball and Makeself `.run` contain the application, Python 2.7, and
-selected dependencies. They are not a virtual machine or a statically linked
-program: the host still provides fundamental Linux, graphics, display, and
-system-service components. See [Runtime and host compatibility](compatibility.md)
-and the [bundle guide](docker-bundle.md).
+The runtime is assembled in a Debian Bullseye build environment. The resulting
+tarball and Makeself `.run` contain the application, Python 3.9, and selected
+dependencies. They are not a virtual machine or a statically linked program:
+the host still provides fundamental Linux, graphics, display, and system
+services. See [Runtime and host compatibility](compatibility.md) and the
+[bundle guide](docker-bundle.md).
 
 ## Useful source locations
 

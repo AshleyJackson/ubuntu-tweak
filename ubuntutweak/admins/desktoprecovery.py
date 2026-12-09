@@ -73,7 +73,7 @@ class CateView(Gtk.TreeView):
     (COLUMN_ICON,
      COLUMN_DIR,
      COLUMN_TITLE
-    ) = range(3)
+    ) = list(range(3))
 
     path_dict = {
         '/apps': _('Applications'),
@@ -117,7 +117,7 @@ class CateView(Gtk.TreeView):
         self.append_column(column)
 
     def update_model(self):
-        for path, title in self.path_dict.items():
+        for path, title in list(self.path_dict.items()):
             pixbuf = icon.get_from_name('folder')
             self.model.append((pixbuf, path, title))
 
@@ -126,7 +126,7 @@ class SettingView(Gtk.TreeView):
     (COLUMN_ICON,
      COLUMN_DIR,
      COLUMN_TITLE
-    ) = range(3)
+    ) = list(range(3))
 
     def __init__(self):
         GObject.GObject.__init__(self)
@@ -160,7 +160,8 @@ class SettingView(Gtk.TreeView):
     def update_model(self, directory):
         self.model.clear()
 
-        process = Popen(['gconftool-2', '--all-dirs', directory], stdout=PIPE)
+        process = Popen(['gconftool-2', '--all-dirs', directory],
+                        stdout=PIPE, text=True)
         stdout, stderr = process.communicate()
         if stderr:
             log.error(stderr)
@@ -225,7 +226,8 @@ class BackupProgressDialog(ProcessDialog):
         directory = self.directory
         name = self.file_name
 
-        process = Popen(['gconftool-2', '--all-dirs', directory], stdout=PIPE)
+        process = Popen(['gconftool-2', '--all-dirs', directory],
+                        stdout=PIPE, text=True)
         stdout, stderr = process.communicate()
         if stderr:
             log.error(stderr)
@@ -317,16 +319,13 @@ class DesktopRecovery(TweakModule):
         self.backup_combobox.add_attribute(cell, 'text', 0)
 
     def update_backup_model(self, directory):
-        def file_cmp(f1, f2):
-            return cmp(os.stat(f1).st_ctime, os.stat(f2).st_ctime)
-
         model = self.backup_combobox.get_model()
         model.clear()
 
         name_prefix = build_backup_prefix(directory)
 
         file_lsit = glob.glob(name_prefix + '*.xml')
-        file_lsit.sort(cmp=file_cmp, reverse=True)
+        file_lsit.sort(key=lambda path: os.stat(path).st_ctime, reverse=True)
 
         log.debug('Use glob to find the name_prefix: %s with result: %s' % (name_prefix,
                                                                             str(file_lsit)))

@@ -16,15 +16,15 @@ class HardwareInfo(Clip):
         cpumodel = _('Unknown')
 
         if os.uname()[4][0:3] == "ppc":
-            for element in file("/proc/cpuinfo"):
+            for element in open("/proc/cpuinfo"):
                 if element.split(":")[0][0:3] == "cpu":
                     cpumodel = element.split(":")[1].strip()
         else:
-            for element in file("/proc/cpuinfo"):
+            for element in open("/proc/cpuinfo"):
                 if element.split(":")[0] == "model name\t":
                     cpumodel = element.split(":")[1].strip()
 
-        for element in file("/proc/meminfo"):
+        for element in open("/proc/meminfo"):
             if element.split(" ")[0] == "MemTotal:":
                 raminfo = element.split(" ")[-2]
 

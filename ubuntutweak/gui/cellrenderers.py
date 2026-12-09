@@ -1,4 +1,4 @@
-#! /usr/bin/env python
+#!/usr/bin/env python3
 #-*- encoding:utf-8 -*-
 #文件名:cellrenderbutton.py
 """Test code
@@ -54,7 +54,7 @@ class CellRendererButton(Gtk.CellRenderer):
         layout = widget.create_pango_layout(self.text)
         (row_width, layout_height) = layout.get_pixel_size()
         width = row_width + self._xpad * 2
-        print width, height
+        print(width, height)
         
         return (0, 0, width, height)
 

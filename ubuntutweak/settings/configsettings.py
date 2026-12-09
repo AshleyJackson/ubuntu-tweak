@@ -50,7 +50,7 @@ class ConfigSetting(RawConfigSetting):
 
             log.debug("ConfigSetting.get_value: %s, %s, %s" % (value, self._default, hasattr(self, 'schema_default')))
             return value
-        except Exception, e:
+        except Exception as e:
             log.error(e)
 
             if self._default != None or hasattr(self, 'schema_default'):

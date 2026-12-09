@@ -71,7 +71,7 @@ class Workarounds(TweakModule):
                 proxy.unlink_file(self.ROOT_THEMES)
                 proxy.unlink_file(self.ROOT_ICONS)
                 self.set_fix_theme_button_status()
-        except Exception, e:
+        except Exception as e:
             log.error(e)
             self.set_fix_theme_button_status()
 
