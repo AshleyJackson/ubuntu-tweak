@@ -3,12 +3,11 @@ import os
 from ubuntutweak.utils import walk_directories
 
 def get_valid_icon_themes():
-    # This function is taken from gnome-tweak-tool
     dirs = ( '/usr/share/icons',
              os.path.join(os.path.expanduser("~"), ".icons"))
     valid = walk_directories(dirs, lambda d:
-                os.path.isdir(d) and \
-                    not os.path.exists(os.path.join(d, "cursors")))
+                os.path.isdir(d) and
+                os.path.isfile(os.path.join(d, "index.theme")))
 
     valid.sort()
 

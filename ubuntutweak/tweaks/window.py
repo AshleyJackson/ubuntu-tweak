@@ -28,6 +28,21 @@ from ubuntutweak.settings.gsettings import GSetting
 from ubuntutweak import system
 
 
+def get_button_layout_setting(desktop, codename):
+    shell_key = 'org.gnome.shell.overrides.button-layout'
+    desktop_key = 'org.gnome.desktop.wm.preferences.button-layout'
+
+    if desktop in ('gnome', 'gnome-shell') and GSetting.is_available(shell_key):
+        return 'gsettings', shell_key
+    if desktop == 'ubuntu' and codename == 'precise':
+        return 'gconf', '/apps/metacity/general/button_layout'
+    if GSetting.is_available(desktop_key):
+        return 'gsettings', desktop_key
+    if GSetting.is_available(shell_key):
+        return 'gsettings', shell_key
+    return None, None
+
+
 class Window(TweakModule):
     __title__ = _('Window')
     __desc__ = _('Manage Window Manager settings')
@@ -39,13 +54,14 @@ class Window(TweakModule):
     left_default = 'close,minimize,maximize:'
     right_default = ':minimize,maximize,close'
 
-    if system.DESKTOP in ('gnome', 'gnome-shell'):
-        config = GSetting(key='org.gnome.shell.overrides.button-layout')
+    config_backend, config_key = get_button_layout_setting(
+        system.DESKTOP, system.CODENAME)
+    if config_backend == 'gconf':
+        config = GconfSetting(key=config_key)
+    elif config_backend == 'gsettings':
+        config = GSetting(key=config_key)
     else:
-        if system.CODENAME == 'precise':
-            config = GconfSetting(key='/apps/metacity/general/button_layout')
-        else:
-            config = GSetting(key='org.gnome.desktop.wm.preferences.button-layout')
+        config = None
 
     utext_window_button = _('Window control button position:')
     utext_only_close_button = _('"Close" button only')
@@ -54,8 +70,22 @@ class Window(TweakModule):
     utext_titlebar_middle = _('Titlebar middle-click action:')
     utext_titlebar_right = _('Titlebar right-click action:')
 
+    titlebar_action_texts = (_('None'), _('Maximize'),
+                             _('Maximize Horizontally'),
+                             _('Maximize Vertically'), _('Minimize'),
+                             _('Roll up'), _('Lower'), _('Menu'))
+    titlebar_action_values = (
+        'none', 'toggle-maximize', 'toggle-maximize-horizontally',
+        'toggle-maximize-vertically', 'minimize', 'toggle-shade', 'lower',
+        'menu')
+
     def __init__(self):
         TweakModule.__init__(self, 'window.ui')
+
+        if self.config is None:
+            self.add_start(Gtk.Label(
+                label=_('Window button layout settings are unavailable.')))
+            return
 
         close_pattern = re.compile(r'\w+')
 
@@ -141,34 +171,22 @@ class Window(TweakModule):
                             key='org.gnome.desktop.wm.preferences.action-double-click-titlebar',
                             enable_reset=True,
                             backend='gsettings',
-                            texts=[_('None'), _('Maximize'), \
-                                   _('Minimize'), _('Roll up'), \
-                                   _('Lower'), _('Menu')],
-                            values=['none', 'toggle-maximize', \
-                                    'minimize', 'toggle-shade', \
-                                    'lower', 'menu']),
+                            texts=self.titlebar_action_texts,
+                            values=self.titlebar_action_values),
                         WidgetFactory.create('ComboBox',
                             label=self.utext_titlebar_middle,
                             key='org.gnome.desktop.wm.preferences.action-middle-click-titlebar',
                             enable_reset=True,
                             backend="gsettings",
-                            texts=[_('None'), _('Maximize'), \
-                                   _('Minimize'), _('Roll up'), \
-                                   _('Lower'), _('Menu')],
-                            values=['none', 'toggle-maximize', \
-                                    'minimize', 'toggle-shade', \
-                                    'lower', 'menu']),
+                            texts=self.titlebar_action_texts,
+                            values=self.titlebar_action_values),
                         WidgetFactory.create('ComboBox',
                             label=self.utext_titlebar_right,
                             key='org.gnome.desktop.wm.preferences.action-right-click-titlebar',
                             enable_reset=True,
                             backend="gsettings",
-                            texts=[_('None'), _('Maximize'), \
-                                   _('Minimize'), _('Roll up'), \
-                                   _('Lower'), _('Menu')],
-                            values=['none', 'toggle-maximize', \
-                                    'minimize', 'toggle-shade', \
-                                    'lower', 'menu']),
+                            texts=self.titlebar_action_texts,
+                            values=self.titlebar_action_values),
                         )
 
             self.add_start(box)

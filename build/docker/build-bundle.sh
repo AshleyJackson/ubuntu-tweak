@@ -26,9 +26,14 @@ if [ -d "$ROOT/usr" ]; then
   cp -a "$ROOT/usr/." "$BUNDLE/usr/" 2>/dev/null || true
 fi
 mkdir -p "$BUNDLE/usr/share" "$BUNDLE/usr/bin"
-install -D -m 0644 \
-  "$ROOT/usr/share/polkit-1/actions/com.ubuntu-tweak.daemon.policy" \
+POLICY_CACHE=$(mktemp /tmp/ut-policy-cache.XXXXXX)
+POLICY_FILE=$(mktemp /tmp/ut-policy.XXXXXX)
+intltool-merge --quiet --xml-style --cache="$POLICY_CACHE" \
+  /src/po /src/data/com.ubuntu-tweak.daemon.policy.in "$POLICY_FILE"
+grep -q 'com.ubuntu-tweak.daemon.packages' "$POLICY_FILE"
+install -D -m 0644 "$POLICY_FILE" \
   "$BUNDLE/usr/share/polkit-1/actions/com.ubuntu-tweak.daemon.policy"
+rm -f "$POLICY_CACHE" "$POLICY_FILE"
 
 # Also copy source package + data directly for robustness (setup.py on 0.8.x is quirky)
 mkdir -p "$BUNDLE/app"
@@ -112,6 +117,9 @@ mkdir -p "$BUNDLE/lib64"
 host_lib() {
   case "$1" in
     linux-vdso.so*|ld-linux*|libc.so.*|libpthread.so.*|libm.so.*|libdl.so.*|librt.so.*|libresolv.so.*|libutil.so.*|libnsl.so.*|libcrypt.so.*|libanl.so.*|libnss_*) return 0 ;;
+    # Host Mesa loads the host Wayland ABI; newer Mesa needs symbols absent in
+    # the builder's old libwayland-client.
+    libwayland-*.so*) return 0 ;;
     libGL.so*|libGLX*|libGLdispatch*|libEGL*|libgbm*|libdrm*|libglapi*|libxshmfence*) return 0 ;;
     libX11.so*|libX11-xcb.so*|libxcb.so.*) return 0 ;;
     libfontconfig*|libfreetype*|libstdc++*|libgcc_s*|libz.so*) return 0 ;;
@@ -135,6 +143,10 @@ while IFS= read -r -d '' elf; do
 done < <(find "$BUNDLE/pyenv" "$BUNDLE/sys-python" "$BUNDLE/usr/lib" \
           "$BUNDLE/libexec" "$WEBKIT_HELPER_DIR" -type f \
           \( -name '*.so' -o -name '*.so.*' -o -perm -u+x \) -print0)
+if compgen -G "$BUNDLE/lib64/libwayland-*.so*" >/dev/null; then
+  echo "!!! host Wayland libraries must not be bundled with the Mesa EGL stack"
+  exit 1
+fi
 # GI dlopens each typelib's shared-library by soname, so ldd never sees them;
 # the names are stored in the typelib itself (comma-separated when several).
 gi_libs=$(for t in "$BUNDLE"/usr/lib/girepository-1.0/*.typelib; do strings -a "$t"; done \

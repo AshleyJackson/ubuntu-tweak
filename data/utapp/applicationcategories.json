@@ -1,0 +1,49 @@
+{
+  "objects": [
+    {
+      "id": 1,
+      "name": "Graphics",
+      "slug": "graphics"
+    },
+    {
+      "id": 2,
+      "name": "Multimedia",
+      "slug": "multimedia"
+    },
+    {
+      "id": 3,
+      "name": "Internet",
+      "slug": "internet"
+    },
+    {
+      "id": 4,
+      "name": "Office",
+      "slug": "office"
+    },
+    {
+      "id": 5,
+      "name": "Utilities",
+      "slug": "utilities"
+    },
+    {
+      "id": 6,
+      "name": "Development",
+      "slug": "development"
+    },
+    {
+      "id": 7,
+      "name": "Games",
+      "slug": "games"
+    },
+    {
+      "id": 8,
+      "name": "Education",
+      "slug": "education"
+    },
+    {
+      "id": 9,
+      "name": "System",
+      "slug": "system"
+    }
+  ]
+}

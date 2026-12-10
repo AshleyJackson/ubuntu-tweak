@@ -149,9 +149,11 @@ class TestConfigSettings(unittest.TestCase):
 
     def test_fonts_module_uses_current_interface_font_settings(self):
         requested_keys = []
+        requested_options = []
 
         def create_widget(widget, **kwargs):
             requested_keys.append(kwargs['key'])
+            requested_options.append((widget, kwargs))
             return Gtk.Label(), Gtk.Label(), Gtk.Label()
 
         with patch.object(fonts.WidgetFactory, 'create',
@@ -164,6 +166,19 @@ class TestConfigSettings(unittest.TestCase):
                       requested_keys)
         self.assertIn('org.gnome.desktop.interface.font-rgba-order',
                       requested_keys)
+        self.assertIn('org.gnome.desktop.interface.font-rendering',
+                      requested_keys)
+        self.assertEqual(
+            1, requested_keys.count(
+                'org.gnome.desktop.interface.font-rendering'))
+        font_rendering = next(
+            kwargs for widget, kwargs in requested_options
+            if kwargs['key'] == 'org.gnome.desktop.interface.font-rendering')
+        self.assertEqual(('automatic', 'manual'), font_rendering['values'])
+        titlebar_system_font = (
+            'org.gnome.desktop.wm.preferences.titlebar-uses-system-font')
+        self.assertIn(titlebar_system_font, requested_keys)
+        self.assertEqual(1, requested_keys.count(titlebar_system_font))
         self.assertNotIn(
             'org.gnome.settings-daemon.plugins.xsettings.hinting',
             requested_keys)

@@ -140,6 +140,7 @@ class TweakLogger(logging.Logger):
     NO_COLOR_FORMAT = "[%(name)s][%(levelname)s] %(message)s " \
                       "(%(filename)s:%(lineno)d)"
     LOG_FILE_HANDLER = None
+    CONSOLE_LEVEL = logging.INFO
 
     def __init__(self, name):
         logging.Logger.__init__(self, name)
@@ -156,6 +157,7 @@ class TweakLogger(logging.Logger):
             TweakLogger.LOG_FILE_HANDLER.setFormatter(no_color_formatter)
 
         console = logging.StreamHandler()
+        console.setLevel(TweakLogger.CONSOLE_LEVEL)
         console.setFormatter(color_formatter)
 
         self.addHandler(TweakLogger.LOG_FILE_HANDLER)
@@ -165,16 +167,35 @@ class TweakLogger(logging.Logger):
 
 def enable_debugging():
     logging.getLogger().setLevel(logging.DEBUG)
+    _set_console_level(logging.DEBUG)
 
 
 def disable_debugging():
     logging.getLogger().setLevel(logging.INFO)
+    _set_console_level(logging.INFO)
+
+
+def configure_logging(debug=False):
+    if debug:
+        enable_debugging()
+    else:
+        disable_debugging()
 
 
 def disable_logging():
     logging.getLogger().setLevel(logging.CRITICAL + 1)
 
 logging.setLoggerClass(TweakLogger)
+
+
+def _set_console_level(level):
+    TweakLogger.CONSOLE_LEVEL = level
+    for logger in logging.Logger.manager.loggerDict.values():
+        if isinstance(logger, TweakLogger):
+            for handler in logger.handlers:
+                if handler is not TweakLogger.LOG_FILE_HANDLER:
+                    handler.setLevel(level)
+
 
 def log_func(log):
     def wrap(func):

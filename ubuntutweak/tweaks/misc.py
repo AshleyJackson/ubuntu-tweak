@@ -19,12 +19,33 @@
 import os
 import re
 import logging
-from gi.repository import Gtk, Gio
+from gi.repository import Gtk
 
-from ubuntutweak import system
 from ubuntutweak.gui.containers import ListPack, GridPack
 from ubuntutweak.modules  import TweakModule
 from ubuntutweak.factory import WidgetFactory
+from ubuntutweak.settings.gsettings import GSetting
+
+
+def get_overlay_scrollbar_option():
+    canonical_key = 'com.canonical.desktop.interface.scrollbar-mode'
+    ubuntu_key = 'org.gnome.desktop.interface.ubuntu-overlay-scrollbars'
+
+    if GSetting.is_available(canonical_key):
+        return {
+            'widget': 'ComboBox',
+            'key': canonical_key,
+            'texts': [_('Normal'), _('Auto'), _('Show Overlay'),
+                      _('Never Show Overlay')],
+            'values': ['normal', 'overlay-auto', 'overlay-pointer',
+                       'overlay-touch'],
+        }
+    if GSetting.is_available(ubuntu_key):
+        return {'widget': 'Switch', 'key': ubuntu_key}
+    return {
+        'widget': 'Switch',
+        'key': 'org.gnome.desktop.interface.overlay-scrolling',
+    }
 
 log = logging.getLogger('Misc')
 
@@ -61,24 +82,13 @@ class Misc(TweakModule):
                 _('Note: you may need to log out to take effect'))
         notes_label._ut_left = 1
 
-        if system.CODENAME == 'precise':
-           overlay_label, overlay_widget = WidgetFactory.create('Switch',
-                                                 label=self.utext_overlay_scrollbar,
-                                                 key='org.gnome.desktop.interface.ubuntu-overlay-scrollbars',
-                                                 backend='gsettings')
-        else:
-          overlay_label, overlay_widget = WidgetFactory.create('ComboBox',
-                                                 label=self.utext_overlay_scrollbar,
-                                                 key='com.canonical.desktop.interface.scrollbar-mode',
-                                                 texts=[_('Normal'),
-                                                        _('Auto'),
-                                                        _('Show Overlay'),
-                                                        _('Never Show Overlay')],
-                                                 values=['normal',
-                                                         'overlay-auto',
-                                                         'overlay-pointer',
-                                                         'overlay-touch'],
-                                                 backend='gsettings')
+        overlay_option = get_overlay_scrollbar_option()
+        overlay_widget = overlay_option.pop('widget')
+        overlay_label, overlay_widget = WidgetFactory.create(
+            overlay_widget,
+            label=self.utext_overlay_scrollbar,
+            backend='gsettings',
+            **overlay_option)
 
         self.theme_box = GridPack(
                             WidgetFactory.create('CheckButton',

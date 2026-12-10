@@ -2,8 +2,17 @@ import os
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 
-from ubuntutweak.admins.quicklists import NewDesktopEntry
+from gi.repository import Gtk
+
+from ubuntutweak.admins.quicklists import NewDesktopEntry, QuickLists
+from ubuntutweak.modules import ModuleLoader
+from ubuntutweak.settings.gsettings import (
+    GSetting,
+    GSettingKeyUnavailable,
+    GSettingSchemaUnavailable,
+)
 
 class TestQuicklists(unittest.TestCase):
     def setUp(self):
@@ -96,6 +105,37 @@ class TestQuicklists(unittest.TestCase):
         NewDesktopEntry.system_folder = self.old_system_folder
         NewDesktopEntry.user_folder = self.old_user_folder
         shutil.rmtree(self.root)
+
+
+class TestQuicklistsAvailability(unittest.TestCase):
+    def test_module_is_not_loaded_without_unity_launcher_schema(self):
+        with patch.object(GSetting, 'is_available', return_value=False), \
+             patch.object(ModuleLoader, 'is_supported_desktop', return_value=True), \
+             patch.object(ModuleLoader, 'is_supported_distro', return_value=True):
+            self.assertFalse(ModuleLoader.is_module_active('QuickLists', QuickLists))
+
+    def test_module_remains_available_with_unity_launcher_schema(self):
+        with patch.object(GSetting, 'is_available', return_value=True), \
+             patch.object(ModuleLoader, 'is_supported_desktop', return_value=True), \
+             patch.object(ModuleLoader, 'is_supported_distro', return_value=True):
+            self.assertTrue(ModuleLoader.is_module_active('QuickLists', QuickLists))
+
+    def test_constructor_shows_unavailable_message_when_schema_is_missing(self):
+        for error in (GSettingSchemaUnavailable('Schema is not installed'),
+                      GSettingKeyUnavailable('favorites key is not installed')):
+            with self.subTest(error=type(error).__name__), \
+                 patch('ubuntutweak.admins.quicklists.GSetting',
+                       side_effect=error):
+                module = QuickLists()
+                try:
+                    children = module.inner_vbox.get_children()
+                    self.assertEqual(1, len(children))
+                    self.assertIsInstance(children[0], Gtk.Label)
+                    self.assertIn('Unity Launcher settings',
+                                  children[0].get_text())
+                finally:
+                    module.destroy()
+
 
 if __name__ == '__main__':
     unittest.main()

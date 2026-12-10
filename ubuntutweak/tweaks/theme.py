@@ -33,6 +33,14 @@ from ubuntutweak.gui.dialogs import QuestionDialog, ErrorDialog
 log = logging.getLogger('theme')
 
 
+def get_window_theme_setting(codename):
+    if codename == 'precise':
+        return 'gconf', '/apps/metacity/general/theme'
+    if codename in ('quantal', 'raring', 'saucy', 'trusty'):
+        return 'gsettings', 'org.gnome.desktop.wm.preferences.theme'
+    return None, None
+
+
 class Theme(TweakModule):
     __title__ = _('Theme')
     __desc__ = _('Set the gtk theme, icon theme, cursor theme and others')
@@ -63,22 +71,20 @@ class Theme(TweakModule):
                             values=valid_icon_themes,
                             enable_reset=True)
 
-        if system.CODENAME == 'precise':
-            window_theme_label, window_theme_combox, window_theme_reset_button = WidgetFactory.create('ComboBox',
-                            label=self.utext_window_theme,
-                            key='/apps/metacity/general/theme',
-                            backend='gconf',
-                            texts=valid_window_themes,
-                            values=valid_window_themes,
-                            enable_reset=True)
+        window_theme_backend, window_theme_key = get_window_theme_setting(
+            system.CODENAME)
+        if window_theme_backend:
+            window_theme_label, window_theme_combox, window_theme_reset_button = WidgetFactory.create(
+                'ComboBox',
+                label=self.utext_window_theme,
+                key=window_theme_key,
+                backend=window_theme_backend,
+                texts=valid_window_themes,
+                values=valid_window_themes,
+                enable_reset=True)
         else:
-            window_theme_label, window_theme_combox, window_theme_reset_button = WidgetFactory.create('ComboBox',
-                            label=self.utext_window_theme,
-                            key='org.gnome.desktop.wm.preferences.theme',
-                            backend='gsettings',
-                            texts=valid_window_themes,
-                            values=valid_window_themes,
-                            enable_reset=True)
+            window_theme_label, window_theme_combox, window_theme_reset_button = (
+                None, None, None)
 
 
         theme_box = GridPack(

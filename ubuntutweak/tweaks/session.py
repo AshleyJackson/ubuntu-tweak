@@ -18,13 +18,14 @@
 
 import os
 
-from gi.repository import Gtk, Gio
+from gi.repository import Gtk
 
 from ubuntutweak import system
 from ubuntutweak.modules  import TweakModule
 from ubuntutweak.factory import WidgetFactory
 from ubuntutweak.gui.containers import ListPack, TablePack, GridPack
 from ubuntutweak.gui.dialogs import ErrorDialog
+from ubuntutweak.settings.gsettings import GSetting
 
 class Session(TweakModule):
     __title__ = _('Session Indicator')
@@ -41,7 +42,9 @@ class Session(TweakModule):
 
     @classmethod
     def is_active(cls):
-        return os.path.exists('/usr/lib/indicator-session')
+        return (os.path.exists('/usr/lib/indicator-session') or
+                GSetting.is_available(
+                    'org.gnome.desktop.lockdown.disable-lock-screen'))
 
     def __init__(self):
         TweakModule.__init__(self)

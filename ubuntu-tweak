@@ -42,8 +42,8 @@ if hasattr(dbus.mainloop.glib, 'threads_init'):
     dbus.mainloop.glib.threads_init()
 
 from ubuntutweak import system
-from ubuntutweak.common.consts import VERSION, IS_INSTALLED, IS_TESTING, DATA_DIR
-from ubuntutweak.common.debug import enable_debugging
+from ubuntutweak.common.consts import VERSION, DATA_DIR
+from ubuntutweak.common.debug import configure_logging
 from ubuntutweak.diagnostics import init_error_reporting
 from ubuntutweak.common.metadata import get_build_metadata
 from ubuntutweak.settings import GSetting
@@ -126,8 +126,7 @@ class UbuntuTweakApp(Gtk.Application):
 if __name__ == "__main__":
     options, args = parse_args(sys.argv)
 
-    if options.debug or not IS_INSTALLED or IS_TESTING:
-        enable_debugging()
+    configure_logging(options.debug)
 
     metadata = get_build_metadata()
     channel = metadata.get('channel', 'stable')

@@ -3,10 +3,12 @@ import json
 import random
 import logging
 import webbrowser
+from pathlib import Path
 
-from gi.repository import GObject, Gtk
+from gi.repository import GObject, GLib, Gtk
 from gi.repository import Notify
 from aptsources.sourceslist import SourcesList
+from defer import inline_callbacks
 
 try:
     import gi
@@ -19,16 +21,110 @@ except (ImportError, ValueError):
 
 from ubuntutweak import system
 from ubuntutweak import __version__
-from ubuntutweak.common.consts import IS_TESTING, LANG
+from ubuntutweak.common.consts import DATA_DIR, IS_TESTING, LANG
 from ubuntutweak.common.debug import log_func
 from ubuntutweak.common.consts import CONFIG_ROOT
 from ubuntutweak.gui.gtk import set_busy, unset_busy
+from ubuntutweak.gui.dialogs import ErrorDialog
+from ubuntutweak.policykit import PK_ACTION_PACKAGES
+from ubuntutweak.policykit.widgets import PolkitAction
 from ubuntutweak.utils.package import AptWorker
 from ubuntutweak.utils.parser import Parser
 from ubuntutweak.utils import ppa
 from ubuntutweak.policykit.dbusproxy import proxy
 
 log = logging.getLogger('apps')
+
+CATALOG_DATA_MARKER = '__UTAPP_CATALOG_JSON__'
+
+
+def load_local_apps_catalog(catalog_dir=None):
+    if catalog_dir is None:
+        catalog_dir = os.path.join(DATA_DIR, 'utapp')
+
+    with open(os.path.join(catalog_dir, 'applications.json'),
+              encoding='utf-8') as stream:
+        applications = json.load(stream)
+    with open(os.path.join(catalog_dir, 'applicationcategories.json'),
+              encoding='utf-8') as stream:
+        categories = json.load(stream)
+
+    if not isinstance(applications, dict) or \
+            not isinstance(applications.get('objects'), list):
+        raise ValueError('applications.json must contain an objects array')
+    if not isinstance(categories, dict) or \
+            not isinstance(categories.get('objects'), list):
+        raise ValueError(
+            'applicationcategories.json must contain an objects array')
+
+    category_ids = set()
+    for category in categories['objects']:
+        if not isinstance(category, dict) or \
+                'id' not in category or not category.get('name'):
+            raise ValueError('Each application category needs an id and name')
+        category_ids.add(str(category['id']))
+
+    normalized_apps = []
+    for app in applications['objects']:
+        if not isinstance(app, dict) or \
+                not app.get('name') or not app.get('package'):
+            raise ValueError('Each application needs a name and package')
+
+        category_path = app.get('category')
+        if not isinstance(category_path, str):
+            raise ValueError('Each application needs a category URL')
+        category_parts = category_path.split('/')
+        if len(category_parts) <= 4:
+            raise ValueError(
+                'Application category URLs must include the id at segment 5')
+        category_id = category_parts[4]
+        if category_id not in category_ids:
+            raise ValueError(
+                'Application category id %s is not in the category list' %
+                category_id)
+
+        normalized_app = dict(app)
+        normalized_app['category_id'] = category_id
+        normalized_app.setdefault('sources', [])
+        normalized_app.setdefault('pub_date', 0)
+        normalized_apps.append(normalized_app)
+
+    return {
+        'applications': {'objects': normalized_apps},
+        'categories': categories,
+    }
+
+
+def build_local_apps_page(catalog_dir=None):
+    if catalog_dir is None:
+        catalog_dir = os.path.join(DATA_DIR, 'utapp')
+
+    with open(os.path.join(catalog_dir, 'index.html'),
+              encoding='utf-8') as stream:
+        html = stream.read()
+    if html.count(CATALOG_DATA_MARKER) != 1:
+        raise ValueError('Local apps page must contain one catalogue marker')
+
+    catalog = load_local_apps_catalog(catalog_dir)
+    catalog_json = json.dumps(catalog, ensure_ascii=True, separators=(',', ':'))
+    catalog_json = catalog_json.replace('&', '\\u0026').replace(
+        '<', '\\u003c').replace('>', '\\u003e')
+    html = html.replace(CATALOG_DATA_MARKER, catalog_json)
+    return html, Path(catalog_dir).resolve().as_uri() + '/'
+
+
+def get_package_status(package_name, cache=None):
+    if cache is None:
+        cache = AptWorker.get_cache()
+    if cache is None:
+        return False, False
+
+    try:
+        package = cache[package_name]
+    except (KeyError, TypeError):
+        return False, False
+
+    return bool(package.is_installed), package.candidate is not None
 
 
 class AppsPage(Gtk.ScrolledWindow):
@@ -98,7 +194,15 @@ class AppsPage(Gtk.ScrolledWindow):
     def load(self):
         if WebKit is None:
             return
-        self._webview.load_uri('http://ubuntu-tweak.com/utapp/')
+        try:
+            html, base_uri = build_local_apps_page()
+        except (OSError, ValueError) as error:
+            log.error('Unable to load local apps catalogue: %s', error)
+            html = ('<!doctype html><html><body>'
+                    '<p>The local application catalogue could not be loaded.</p>'
+                    '</body></html>')
+            base_uri = None
+        self._webview.load_html(html, base_uri)
 
     @log_func(log)
     def on_go_back_clicked(self, widget):
@@ -113,8 +217,9 @@ class AppsPage(Gtk.ScrolledWindow):
             log.debug("The page size: %dx%d", widget.get_allocation().width, widget.get_allocation().height)
             height = widget.get_allocation().height
 
-            self._webview.execute_script('$(".container").css("height", "%dpx");' % (height - 16))
-            self._webview.execute_script('$(".sidebar").css("height", "%dpx");' % height)
+            self._webview.execute_script(
+                'if (window.UbuntuTweakApps) '
+                'window.UbuntuTweakApps.resize(%d);' % (height - 16))
 
     #        self._webview.execute_script('''
     #                                    var width = %d - $(".sidebar").width() - 17;
@@ -147,6 +252,7 @@ class AppsWebView(_WEBKIT_VIEW):
     def __init__(self):
         GObject.GObject.__init__(self)
 
+        self.current_app = None
         self._load_finished = False
         self.get_settings().set_property('enable-developer-extras', False)
 
@@ -161,6 +267,10 @@ class AppsWebView(_WEBKIT_VIEW):
 
     def on_load_changed(self, webview, load_event):
         self._load_finished = load_event == WebKit.LoadEvent.FINISHED
+        if self._load_finished:
+            self.execute_script(
+                'if (window.UbuntuTweakApps) '
+                'window.UbuntuTweakApps.initialize();')
 
     def on_context_menu(self, *args):
         return True
@@ -211,33 +321,36 @@ class AppsWebView(_WEBKIT_VIEW):
             log.debug('JavaScript request failed: %s', error)
 
     @log_func(log)
-    def initialize_apps(self, apps_json, *args):
-        apps = json.loads(apps_json)
-        for package in list(apps.keys()):
-            apps[package] = proxy.is_package_installed(package)
+    def initialize_apps(self, *args):
+        apps = {
+            app['package']: False
+            for app in load_local_apps_catalog()['applications']['objects']
+        }
+        cache = AptWorker.get_cache()
+        for package in apps:
+            apps[package] = get_package_status(package, cache)[0]
 
         self.execute_script('''
-                            var apps_dict = %s;
-                            Utapp.get("router.appsController").content.forEach(function(app) {
-                            app.set('isInstalled', apps_dict[app.package]);
-                            });''' % json.dumps(apps))
+                            if (window.UbuntuTweakApps) {
+                                window.UbuntuTweakApps.setInstalledMap(%s);
+                            }''' % json.dumps(apps))
 
     @log_func(log)
     def update_app(self, pkgname, *args):
         if pkgname != self.current_app:
             self.current_app = pkgname
 
-        if proxy.is_package_avaiable(pkgname):
-            if proxy.is_package_installed(pkgname):
-                self.execute_script('Utapp.get("router.appController").currentApp.set("isInstalled", true);');
-                self.update_action_button(self.UNINSTALL_ACTION)
-            else:
-                self.execute_script('Utapp.get("router.appController").currentApp.set("isInstalled", false);');
-                self.update_action_button(self.INSTALL_ACTION)
+        is_installed, is_available = get_package_status(pkgname)
+        self.execute_script(
+            'if (window.UbuntuTweakApps) '
+            'window.UbuntuTweakApps.setInstalled(%s, %s);' %
+            (json.dumps(pkgname), json.dumps(is_installed)))
+        if is_installed:
+            self.update_action_button(self.UNINSTALL_ACTION)
+        elif is_available:
+            self.update_action_button(self.INSTALL_ACTION)
         else:
             self.update_action_button(self.NOT_AVAILABLE_ACTION)
-
-        self.update_sources();
 
     @log_func(log)
     def do_source_operation(self, enable_str, source_json, *args):
@@ -277,44 +390,91 @@ class AppsWebView(_WEBKIT_VIEW):
             self.update_sources()
 
     @log_func(log)
+    @inline_callbacks
     def do_action_for_app(self, pkgname, action_id, *args):
         action_id = int(action_id)
 
         if action_id == self.INSTALL_ACTION:
-            set_busy(self)
-            worker = AptWorker(self.get_toplevel(),
-                               finish_handler=self.on_package_work_finished,
-                               data={'parent': self})
-            worker.install_packages([pkgname])
-
-            self.update_action_button(self.INSTALLING_ACTION)
+            operation = 'install'
+            progress_action = self.INSTALLING_ACTION
         elif action_id == self.UNINSTALL_ACTION:
-            set_busy(self)
-            worker = AptWorker(self.get_toplevel(),
-                               finish_handler=self.on_package_work_finished,
-                               data={'parent': self})
-            worker.remove_packages([pkgname])
-
-            self.update_action_button(self.UNINSTALLING_ACTION)
+            operation = 'remove'
+            progress_action = self.UNINSTALLING_ACTION
         elif action_id == self.UPDATE_ACTION:
-            set_busy(self)
-            worker = AptWorker(self.get_toplevel(),
-                               finish_handler=self.on_update_work_finished,
-                               data={'parent': self})
-            worker.update_cache()
-            self.update_action_button(self.UPDATING_ACTION)
+            operation = 'install'
+            progress_action = self.UPDATING_ACTION
+        else:
+            return
+
+        self.update_action_button(progress_action, disabled=True)
+        try:
+            yield PolkitAction(PK_ACTION_PACKAGES).do_authenticate()
+            if operation == 'install':
+                proxy.install_select_pkgs([pkgname])
+            else:
+                proxy.remove_select_pkgs([pkgname])
+        except Exception as error:
+            log.info('Package transaction was not authorized or could not start: %s',
+                     error)
+            self.update_app(pkgname)
+            return
+
+        self._package_action_package = pkgname
+        self._package_action_output = []
+        GObject.timeout_add(250, self._poll_package_operation)
+
+    def _poll_package_operation(self):
+        try:
+            result = proxy.get_cmd_pipe()
+            if not isinstance(result, (tuple, list)) or len(result) != 2:
+                raise RuntimeError('Package transaction status is unavailable')
+            output, returncode = result
+        except Exception as error:
+            log.error('Unable to read package transaction status: %s', error)
+            self._finish_package_operation(self._package_action_package, False)
+            return False
+
+        if output:
+            self._package_action_output.append(str(output))
+        if str(returncode) == 'None':
+            return True
+
+        success = str(returncode) == '0'
+        self._finish_package_operation(
+            self._package_action_package, success, str(returncode))
+        return False
+
+    def _finish_package_operation(self, pkgname, success, returncode=None):
+        try:
+            AptWorker.update_apt_cache(init=True)
+        except Exception as error:
+            log.error('Unable to refresh the package cache: %s', error)
+        if not success:
+            output = ''.join(self._package_action_output).strip()
+            if len(output) > 4000:
+                output = _('[Earlier package manager output omitted; showing '
+                           'the last 4000 characters.]') + '\n' + output[-4000:]
+            details = _('Package manager exit status: %s') % (
+                returncode if returncode is not None else _('unavailable'))
+            if output:
+                details += '\n\n' + _('Package manager output:') + '\n' + output
+            log.error('Package transaction failed for %s with status %s: %s',
+                      pkgname, returncode,
+                      ''.join(self._package_action_output))
+            ErrorDialog(
+                _('The package operation failed.'),
+                message=GLib.markup_escape_text(details)).launch()
+        self.update_app(pkgname)
 
     @log_func(log)
     def update_action_button(self, action_id, disabled=False):
         text = self.action_text_dict[action_id]
 
-        self.execute_script('$(".install-button")[0].innerHTML = "%s";' % text);
-        self.execute_script('$(".install-button").attr("action-id", "%d")' % action_id);
-
-        if action_id == self.NOT_AVAILABLE_ACTION:
-            self.execute_script('$(".install-button").attr("disabled", "disabled")');
-        else:
-            self.execute_script('$(".install-button").removeAttr("disabled")');
+        disabled = disabled or action_id == self.NOT_AVAILABLE_ACTION
+        self.execute_script(
+            'if (window.UbuntuTweakApps) '
+            'window.UbuntuTweakApps.setActionButton(%s, %d, %s);' %
+            (json.dumps(text), action_id, json.dumps(disabled)))
 
     @log_func(log)
     def update_sources(self):
@@ -390,7 +550,7 @@ class AppsWebView(_WEBKIT_VIEW):
     @log_func(log)
     def on_package_work_finished(self, transaction, status, kwargs):
         parent = kwargs['parent']
-        proxy.update_apt_cache(True)
+        AptWorker.update_apt_cache(init=True)
         unset_busy(parent)
         self.reset_install_button()
 

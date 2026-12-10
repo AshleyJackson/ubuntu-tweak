@@ -15,6 +15,7 @@ import shutil
 import logging
 import tempfile
 import subprocess
+import re
 
 from subprocess import PIPE
 
@@ -30,7 +31,9 @@ from aptsources.sourceslist import SourcesList
 from ubuntutweak import system
 from ubuntutweak.utils import ppa
 from ubuntutweak.backends import PolicyKitService
-from ubuntutweak.policykit import PK_ACTION_TWEAK, PK_ACTION_CLEAN, PK_ACTION_SOURCE
+from ubuntutweak.policykit import (
+    PK_ACTION_TWEAK, PK_ACTION_CLEAN, PK_ACTION_SOURCE,
+    PK_ACTION_PACKAGES)
 from ubuntutweak.settings.configsettings import ConfigSetting
 
 apt_pkg.init()
@@ -98,6 +101,20 @@ class AptAuth:
 
 INTERFACE = "com.ubuntu_tweak.daemon"
 PATH = "/com/ubuntu_tweak/daemon"
+PACKAGE_NAME_RE = re.compile(
+    r'^[a-z0-9][a-z0-9+.-]*(?::[a-z0-9][a-z0-9-]*)?$')
+
+
+def build_apt_command(action, packages):
+    if action not in ('install', 'remove'):
+        raise ValueError('Unsupported package action')
+    if not isinstance(packages, (list, tuple)) or not packages:
+        raise ValueError('At least one package is required')
+    if any(not isinstance(package, str) or
+           not PACKAGE_NAME_RE.match(package) for package in packages):
+        raise ValueError('Invalid package name')
+
+    return ['/usr/bin/apt-get', '-y', action, '--'] + list(packages)
 
 class Daemon(PolicyKitService):
     #TODO use signal
@@ -531,11 +548,30 @@ class Daemon(PolicyKitService):
                          in_signature='as', out_signature='',
                          sender_keyword='sender')
     def install_select_pkgs(self, pkgs, sender=None):
-        self._check_permission(sender, PK_ACTION_CLEAN)
-        cmd = ['sudo', 'apt-get', '-y', '--force-yes', 'install']
-        cmd.extend(pkgs)
-        log.debug("The install command is %s" % ' '.join(cmd))
-        self.p = subprocess.Popen(cmd, stdout=PIPE)
+        self._run_package_command('install', pkgs, sender)
+
+    @dbus.service.method(INTERFACE,
+                         in_signature='as', out_signature='',
+                         sender_keyword='sender')
+    def remove_select_pkgs(self, pkgs, sender=None):
+        self._run_package_command('remove', pkgs, sender)
+
+    def _run_package_command(self, action, packages, sender):
+        self._check_permission(sender, PK_ACTION_PACKAGES)
+        try:
+            cmd = build_apt_command(action, packages)
+        except ValueError as error:
+            raise dbus.DBusException(str(error))
+
+        if self.p is not None and self.p.poll() is None:
+            raise dbus.DBusException(
+                'Another package transaction is already in progress')
+
+        env = os.environ.copy()
+        env['DEBIAN_FRONTEND'] = 'noninteractive'
+        log.debug("The package command is %s" % ' '.join(cmd))
+        self.p = subprocess.Popen(
+            cmd, stdout=PIPE, stderr=subprocess.STDOUT, env=env)
         self._setup_non_block_io(self.p.stdout)
 
     @dbus.service.method(INTERFACE,
@@ -545,11 +581,20 @@ class Daemon(PolicyKitService):
             terminaled = self.p.poll()
             if terminaled == None:
                 try:
-                    return self.p.stdout.readline(), str(terminaled)
+                    output = self.p.stdout.readline()
+                    if isinstance(output, bytes):
+                        output = output.decode('utf-8', 'replace')
+                    return output, str(terminaled)
                 except:
                     return '', 'None'
             else:
-                strings, returncode = ''.join(self.p.stdout.readlines()), str(terminaled)
+                output = self.p.stdout.readlines()
+                output = [
+                    line.decode('utf-8', 'replace')
+                    if isinstance(line, bytes) else line
+                    for line in output
+                ]
+                strings, returncode = ''.join(output), str(terminaled)
                 self.p = None
                 return strings, returncode
         else:

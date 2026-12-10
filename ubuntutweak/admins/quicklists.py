@@ -28,7 +28,10 @@ from xdg.DesktopEntry import DesktopEntry
 from ubuntutweak import system
 from ubuntutweak.common.debug import log_func, log_traceback
 from ubuntutweak.modules  import TweakModule
-from ubuntutweak.settings.gsettings import GSetting
+from ubuntutweak.settings.gsettings import (
+    GSetting,
+    GSettingUnavailable,
+)
 from ubuntutweak.gui.dialogs import QuestionDialog
 from ubuntutweak.utils import icon
 
@@ -215,6 +218,14 @@ class QuickLists(TweakModule):
     __desktop__ = ['ubuntu', 'ubuntu-2d']
     __utactive__ = True
 
+    LAUNCHER_SCHEMA = 'com.canonical.Unity.Launcher'
+
+    @classmethod
+    def is_active(cls):
+        return (super(QuickLists, cls).is_active() and
+                GSetting.is_available(
+                    cls.LAUNCHER_SCHEMA + '.favorites'))
+
     (DESKTOP_FILE,
      DESKTOP_ICON,
      DESKTOP_NAME,
@@ -237,7 +248,18 @@ class QuickLists(TweakModule):
     def __init__(self):
         TweakModule.__init__(self, 'quicklists.ui')
 
-        self.launcher_setting = GSetting('com.canonical.Unity.Launcher.favorites')
+        try:
+            self.launcher_setting = GSetting(
+                'com.canonical.Unity.Launcher.favorites')
+        except GSettingUnavailable as error:
+            log.info('QuickLists is unavailable: %s', error)
+            message = Gtk.Label(
+                label=_('QuickLists requires the Unity Launcher settings, '
+                        'which are not installed.'))
+            message.set_line_wrap(True)
+            self.add_start(message)
+            return
+
         self.launcher_setting.connect_notify(self.update_launch_icon_model)
 
         self.action_view.get_selection().connect('changed', self.on_action_selection_changed)

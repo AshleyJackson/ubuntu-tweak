@@ -37,6 +37,34 @@ from ubuntutweak.settings import GSetting
 
 
 SOURCES_LIST = '/etc/apt/sources.list'
+SOURCES_LIST_D = '/etc/apt/sources.list.d'
+
+
+def get_source_files(source_list=SOURCES_LIST, source_list_dir=SOURCES_LIST_D):
+    source_paths = [source_list]
+    if os.path.isdir(source_list_dir):
+        source_paths.extend(sorted(
+            path
+            for pattern in ('*.list', '*.sources')
+            for path in glob.glob(os.path.join(source_list_dir, pattern))
+            if path != source_list and not os.path.isdir(path)))
+
+    ubuntu_sources = os.path.join(source_list_dir, 'ubuntu.sources')
+    if ubuntu_sources in source_paths:
+        source_paths.remove(ubuntu_sources)
+        source_paths.insert(0, ubuntu_sources)
+
+    return [(path, os.path.basename(path)) for path in source_paths]
+
+
+def get_backup_name(source_path, backup_path):
+    backup_name = os.path.basename(backup_path)
+    source_prefix = os.path.basename(source_path) + '.'
+    if backup_name.startswith(source_prefix):
+        backup_name = backup_name[len(source_prefix):]
+    if backup_name.endswith('.save'):
+        backup_name = backup_name[:-len('.save')]
+    return backup_name
 
 
 class SourceView(Gtk.TextView):
@@ -243,21 +271,8 @@ class SourceEditor(TweakModule):
 
         model.clear()
 
-        model.append(('/etc/apt/sources.list', 'sources.list'))
-
-        SOURCE_LIST_D = '/etc/apt/sources.list.d'
-
-        if not os.path.exists(SOURCE_LIST_D):
-            self.source_combo.set_active(0)
-            return
-
-        files = glob.glob(SOURCE_LIST_D + '/*.list')
-        files.sort()
-
-        for file in files:
-            if os.path.isdir(file):
-                continue
-            model.append((file, os.path.basename(file)))
+        for source in get_source_files():
+            model.append(source)
 
     def update_backup_model(self):
         model, iter = self.list_selection.get_selected()
@@ -273,8 +288,7 @@ class SourceEditor(TweakModule):
             for path in files:
                 if os.path.isdir(path):
                     continue
-                self.backup_model.append((path,
-                    os.path.basename(path).split('.list.')[-1].split('.save')[0]))
+                self.backup_model.append((path, get_backup_name(source_list, path)))
 
             if not files:
                 self.backup_model.append((None, _('No backup yet')))

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ubuntu Tweak App</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <h1>Applications</h1>
+      <label class="search-label" for="app-search">Search apps</label>
+      <input id="app-search" type="search" placeholder="Search apps">
+      <nav id="category-list" aria-label="App categories"></nav>
+      <p class="catalog-note">Curated desktop apps</p>
+    </aside>
+    <main id="main-content" class="content" aria-live="polite">
+      <p class="loading">Now loading…</p>
+    </main>
+  </div>
+  <script id="catalog-data" type="application/json">__UTAPP_CATALOG_JSON__</script>
+  <script src="app.js"></script>
+</body>
+</html>

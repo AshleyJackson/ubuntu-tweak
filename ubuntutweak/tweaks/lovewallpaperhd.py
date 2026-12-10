@@ -16,6 +16,18 @@ from ubuntutweak.network.downloadmanager import DownloadDialog
 
 log = logging.getLogger('LovewallpaperHD')
 
+
+def set_wallpaper_uri(wallpaper_path):
+    uri = GLib.filename_to_uri(wallpaper_path, None)
+    light_key = 'org.gnome.desktop.background.picture-uri'
+    dark_key = 'org.gnome.desktop.background.picture-uri-dark'
+
+    if GSetting.is_available(light_key):
+        GSetting(light_key).set_value(uri)
+    if GSetting.is_available(dark_key):
+        GSetting(dark_key).set_value(uri)
+
+
 class LovewallpaperHD(TweakModule):
     __title__ = _("Love Wallpaper HD")
     __desc__ = _('Browse online gallery and find your wallpaper')
@@ -102,8 +114,7 @@ class LovewallpaperHD(TweakModule):
     def on_wallpaper_downloaded(self, downloader):
         os.rename(downloader.get_downloaded_file(), self.wallpaper_path)
 
-        wallpaper_setting = GSetting('org.gnome.desktop.background.picture-uri')
-        wallpaper_setting.set_value(GLib.filename_to_uri(self.wallpaper_path, None))
+        set_wallpaper_uri(self.wallpaper_path)
 
         n = Notify.Notification.new(self.__title__, "Set wallpaper successfully!", 'ubuntu-tweak')
         n.show()

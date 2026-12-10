@@ -140,15 +140,15 @@ reload_system_bus() {
   fi
 }
 
-check_destination "$DBUS_CONFIG_DEST" "$DBUS_CONFIG_SOURCE"
-check_destination "$DBUS_SERVICE_DEST" "$SERVICE_TMP"
-check_destination "$POLKIT_DEST" "$POLKIT_SOURCE"
 check_system_parent "$DBUS_CONFIG_DEST"
 check_system_parent "$DBUS_SERVICE_DEST"
 check_system_parent "$POLKIT_DEST"
 check_system_parent "$INSTALL_DEST"
 
 if [[ "$ACTION" == install ]]; then
+  check_destination "$DBUS_CONFIG_DEST" "$DBUS_CONFIG_SOURCE"
+  check_destination "$DBUS_SERVICE_DEST" "$SERVICE_TMP"
+  check_destination "$POLKIT_DEST" "$POLKIT_SOURCE"
   if [[ -e "$INSTALL_DEST" || -L "$INSTALL_DEST" ]]; then
     check_managed_install
   fi
@@ -178,6 +178,24 @@ else
     exit 1
   fi
   check_managed_install
+
+  # Removal must validate against the resources owned by the installed bundle,
+  # which can be older than the bundle used to request removal.
+  DBUS_CONFIG_SOURCE="$INSTALL_DEST/app/data/ubuntu-tweak-daemon.conf"
+  DBUS_SERVICE_SOURCE="$INSTALL_DEST/app/data/com.ubuntu_tweak.daemon.service"
+  POLKIT_SOURCE="$INSTALL_DEST/usr/share/polkit-1/actions/com.ubuntu-tweak.daemon.policy"
+  for source in "$DBUS_CONFIG_SOURCE" "$DBUS_SERVICE_SOURCE" "$POLKIT_SOURCE"; do
+    if [[ ! -f "$source" || -L "$source" ]]; then
+      echo "Installed daemon resource is missing or unsafe: $source" >&2
+      exit 1
+    fi
+  done
+  sed "s|^Exec=.*$|Exec=$INSTALL_DIR/bin/ubuntu-tweak-daemon|" \
+    "$DBUS_SERVICE_SOURCE" > "$SERVICE_TMP"
+
+  check_destination "$DBUS_CONFIG_DEST" "$DBUS_CONFIG_SOURCE"
+  check_destination "$DBUS_SERVICE_DEST" "$SERVICE_TMP"
+  check_destination "$POLKIT_DEST" "$POLKIT_SOURCE"
 
   rm -f -- "$DBUS_CONFIG_DEST" "$DBUS_SERVICE_DEST" "$POLKIT_DEST"
   rm -rf -- "$INSTALL_DEST"

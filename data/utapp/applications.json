@@ -1,0 +1,1283 @@
+{
+  "objects": [
+    {
+      "name": "Blender",
+      "logo": "icons/blender.png",
+      "summary": "3D modeling, animation, rendering and post-production",
+      "package": "blender",
+      "category": "http://ubuntu-tweak.com/categories/1",
+      "sources": [],
+      "pub_date": 0,
+      "is_featured": true,
+      "id": 1
+    },
+    {
+      "name": "darktable",
+      "logo": "icons/darktable.png",
+      "summary": "Organize and develop images from digital cameras",
+      "package": "darktable",
+      "category": "http://ubuntu-tweak.com/categories/1",
+      "sources": [],
+      "pub_date": 0,
+      "is_featured": true,
+      "id": 2
+    },
+    {
+      "name": "digiKam",
+      "logo": "icons/digikam.png",
+      "summary": "Photo Management Program",
+      "package": "digikam",
+      "category": "http://ubuntu-tweak.com/categories/1",
+      "sources": [],
+      "pub_date": 0,
+      "id": 3
+    },
+    {
+      "name": "Flameshot",
+      "logo": "icons/flameshot.png",
+      "summary": "Take and annotate screenshots",
+      "package": "flameshot",
+      "category": "http://ubuntu-tweak.com/categories/1",
+      "sources": [],
+      "pub_date": 0,
+      "id": 4
+    },
+    {
+      "name": "Geeqie",
+      "logo": "icons/geeqie.png",
+      "summary": "A lightweight image viewer",
+      "package": "geeqie",
+      "category": "http://ubuntu-tweak.com/categories/1",
+      "sources": [],
+      "pub_date": 0,
+      "id": 5
+    },
+    {
+      "name": "GIMP",
+      "logo": "icons/gimp.png",
+      "summary": "High-end image creation and manipulation",
+      "package": "gimp",
+      "category": "http://ubuntu-tweak.com/categories/1",
+      "sources": [],
+      "pub_date": 0,
+      "is_featured": true,
+      "id": 6
+    },
+    {
+      "name": "Gwenview",
+      "logo": "icons/gwenview.png",
+      "summary": "Image Viewer",
+      "package": "gwenview",
+      "category": "http://ubuntu-tweak.com/categories/1",
+      "sources": [],
+      "pub_date": 0,
+      "id": 7
+    },
+    {
+      "name": "Inkscape",
+      "logo": "icons/inkscape.png",
+      "summary": "Vector Graphics Editor",
+      "package": "inkscape",
+      "category": "http://ubuntu-tweak.com/categories/1",
+      "sources": [],
+      "pub_date": 0,
+      "is_featured": true,
+      "id": 8
+    },
+    {
+      "name": "KolourPaint",
+      "logo": "icons/kolourpaint.png",
+      "summary": "Paint Program",
+      "package": "kolourpaint",
+      "category": "http://ubuntu-tweak.com/categories/1",
+      "sources": [],
+      "pub_date": 0,
+      "id": 9
+    },
+    {
+      "name": "Krita",
+      "logo": "icons/krita.png",
+      "summary": "Digital Painting, Creative Freedom",
+      "package": "krita",
+      "category": "http://ubuntu-tweak.com/categories/1",
+      "sources": [],
+      "pub_date": 0,
+      "is_featured": true,
+      "id": 10
+    },
+    {
+      "name": "MyPaint",
+      "logo": "icons/mypaint.png",
+      "summary": "Painting program for digital artists",
+      "package": "mypaint",
+      "category": "http://ubuntu-tweak.com/categories/1",
+      "sources": [],
+      "pub_date": 0,
+      "id": 11
+    },
+    {
+      "name": "nomacs - Image Lounge",
+      "logo": "icons/nomacs.png",
+      "summary": "nomacs is a free, open source image viewer",
+      "package": "nomacs",
+      "category": "http://ubuntu-tweak.com/categories/1",
+      "sources": [],
+      "pub_date": 0,
+      "id": 12
+    },
+    {
+      "name": "Photoflare",
+      "logo": "icons/photoflare.png",
+      "summary": "Simple but powerful Cross Platform Image Editor",
+      "package": "photoflare",
+      "category": "http://ubuntu-tweak.com/categories/1",
+      "sources": [],
+      "pub_date": 0,
+      "id": 13
+    },
+    {
+      "name": "RawTherapee",
+      "logo": "icons/rawtherapee.png",
+      "summary": "An advanced raw photo development program",
+      "package": "rawtherapee",
+      "category": "http://ubuntu-tweak.com/categories/1",
+      "sources": [],
+      "pub_date": 0,
+      "id": 14
+    },
+    {
+      "name": "Ristretto",
+      "logo": "icons/ristretto.png",
+      "summary": "Fast and lightweight image viewer",
+      "package": "ristretto",
+      "category": "http://ubuntu-tweak.com/categories/1",
+      "sources": [],
+      "pub_date": 0,
+      "id": 15
+    },
+    {
+      "name": "Shotwell",
+      "logo": "icons/shotwell.png",
+      "summary": "Digital photo organizer",
+      "package": "shotwell",
+      "category": "http://ubuntu-tweak.com/categories/1",
+      "sources": [],
+      "pub_date": 0,
+      "is_featured": true,
+      "id": 16
+    },
+    {
+      "name": "Ardour",
+      "logo": "icons/ardour.png",
+      "summary": "Record, mix and master multi-track audio",
+      "package": "ardour",
+      "category": "http://ubuntu-tweak.com/categories/2",
+      "sources": [],
+      "pub_date": 0,
+      "id": 17
+    },
+    {
+      "name": "Audacious",
+      "logo": "icons/audacious.png",
+      "summary": "Lightweight audio player",
+      "package": "audacious",
+      "category": "http://ubuntu-tweak.com/categories/2",
+      "sources": [],
+      "pub_date": 0,
+      "id": 18
+    },
+    {
+      "name": "Audacity",
+      "logo": "icons/audacity.png",
+      "summary": "Audacity is the world's most popular audio editing and recording app",
+      "package": "audacity",
+      "category": "http://ubuntu-tweak.com/categories/2",
+      "sources": [],
+      "pub_date": 0,
+      "is_featured": true,
+      "id": 19
+    },
+    {
+      "name": "Brasero",
+      "logo": "icons/brasero.png",
+      "summary": "Create and copy CDs and DVDs",
+      "package": "brasero",
+      "category": "http://ubuntu-tweak.com/categories/2",
+      "sources": [],
+      "pub_date": 0,
+      "id": 20
+    },
+    {
+      "name": "Celluloid",
+      "logo": "icons/celluloid.png",
+      "summary": "Plays videos",
+      "package": "celluloid",
+      "category": "http://ubuntu-tweak.com/categories/2",
+      "sources": [],
+      "pub_date": 0,
+      "id": 21
+    },
+    {
+      "name": "Clementine Music Player",
+      "logo": "icons/clementine.png",
+      "summary": "Plays music files and internet radio",
+      "package": "clementine",
+      "category": "http://ubuntu-tweak.com/categories/2",
+      "sources": [],
+      "pub_date": 0,
+      "id": 22
+    },
+    {
+      "name": "guitarix",
+      "logo": "icons/guitarix.png",
+      "summary": "virtual versatile amplification for Jack/Linux",
+      "package": "guitarix",
+      "category": "http://ubuntu-tweak.com/categories/2",
+      "sources": [],
+      "pub_date": 0,
+      "id": 23
+    },
+    {
+      "name": "HandBrake",
+      "logo": "icons/handbrake.png",
+      "summary": "Video Transcoder",
+      "package": "handbrake",
+      "category": "http://ubuntu-tweak.com/categories/2",
+      "sources": [],
+      "pub_date": 0,
+      "is_featured": true,
+      "id": 24
+    },
+    {
+      "name": "Kdenlive",
+      "logo": "icons/kdenlive.png",
+      "summary": "Video editor",
+      "package": "kdenlive",
+      "category": "http://ubuntu-tweak.com/categories/2",
+      "sources": [],
+      "pub_date": 0,
+      "is_featured": true,
+      "id": 25
+    },
+    {
+      "name": "LMMS",
+      "logo": "icons/lmms.png",
+      "summary": "Music sequencer and synthesizer",
+      "package": "lmms",
+      "category": "http://ubuntu-tweak.com/categories/2",
+      "sources": [],
+      "pub_date": 0,
+      "id": 26
+    },
+    {
+      "name": "Mixxx DJ Software",
+      "logo": "icons/mixxx.png",
+      "summary": "Everything you need to perform live DJ mixes",
+      "package": "mixxx",
+      "category": "http://ubuntu-tweak.com/categories/2",
+      "sources": [],
+      "pub_date": 0,
+      "id": 27
+    },
+    {
+      "name": "mpv",
+      "logo": "icons/mpv.png",
+      "summary": "A free, open source, and cross-platform media player",
+      "package": "mpv",
+      "category": "http://ubuntu-tweak.com/categories/2",
+      "sources": [],
+      "pub_date": 0,
+      "id": 28
+    },
+    {
+      "name": "OBS Studio",
+      "logo": "icons/obs-studio.png",
+      "summary": "Live stream and record videos",
+      "package": "obs-studio",
+      "category": "http://ubuntu-tweak.com/categories/2",
+      "sources": [],
+      "pub_date": 0,
+      "is_featured": true,
+      "id": 29
+    },
+    {
+      "name": "OpenShot Video Editor",
+      "logo": "icons/openshot-qt.png",
+      "summary": "An easy to use, quick to learn, and surprisingly powerful video editor",
+      "package": "openshot-qt",
+      "category": "http://ubuntu-tweak.com/categories/2",
+      "sources": [],
+      "pub_date": 0,
+      "id": 30
+    },
+    {
+      "name": "Parole",
+      "logo": "icons/parole.png",
+      "summary": "Modern and simple media player",
+      "package": "parole",
+      "category": "http://ubuntu-tweak.com/categories/2",
+      "sources": [],
+      "pub_date": 0,
+      "id": 31
+    },
+    {
+      "name": "Pitivi",
+      "logo": "icons/pitivi.png",
+      "summary": "Create and edit your own movies",
+      "package": "pitivi",
+      "category": "http://ubuntu-tweak.com/categories/2",
+      "sources": [],
+      "pub_date": 0,
+      "id": 32
+    },
+    {
+      "name": "Qtractor",
+      "logo": "icons/qtractor.png",
+      "summary": "An Audio/MIDI multi-track sequencer",
+      "package": "qtractor",
+      "category": "http://ubuntu-tweak.com/categories/2",
+      "sources": [],
+      "pub_date": 0,
+      "id": 33
+    },
+    {
+      "name": "Rhythmbox",
+      "logo": "icons/rhythmbox.png",
+      "summary": "Play and organize all your music",
+      "package": "rhythmbox",
+      "category": "http://ubuntu-tweak.com/categories/2",
+      "sources": [],
+      "pub_date": 0,
+      "id": 34
+    },
+    {
+      "name": "Shotcut",
+      "logo": "icons/shotcut.png",
+      "summary": "Video editor",
+      "package": "shotcut",
+      "category": "http://ubuntu-tweak.com/categories/2",
+      "sources": [],
+      "pub_date": 0,
+      "id": 35
+    },
+    {
+      "name": "Sound Juicer",
+      "logo": "icons/sound-juicer.png",
+      "summary": "CD ripper with a clean interface and simple preferences",
+      "package": "sound-juicer",
+      "category": "http://ubuntu-tweak.com/categories/2",
+      "sources": [],
+      "pub_date": 0,
+      "id": 36
+    },
+    {
+      "name": "Strawberry Music Player",
+      "logo": "icons/strawberry.png",
+      "summary": "A music player and collection organizer",
+      "package": "strawberry",
+      "category": "http://ubuntu-tweak.com/categories/2",
+      "sources": [],
+      "pub_date": 0,
+      "id": 37
+    },
+    {
+      "name": "VLC Media Player",
+      "logo": "icons/vlc.png",
+      "summary": "VLC media player, the open-source multimedia player",
+      "package": "vlc",
+      "category": "http://ubuntu-tweak.com/categories/2",
+      "sources": [],
+      "pub_date": 0,
+      "is_featured": true,
+      "id": 38
+    },
+    {
+      "name": "Falkon",
+      "logo": "icons/falkon.png",
+      "summary": "Web Browser",
+      "package": "falkon",
+      "category": "http://ubuntu-tweak.com/categories/3",
+      "sources": [],
+      "pub_date": 0,
+      "id": 39
+    },
+    {
+      "name": "FileZilla",
+      "logo": "icons/filezilla.png",
+      "summary": "Graphical FTP, FTPS and SFTP client",
+      "package": "filezilla",
+      "category": "http://ubuntu-tweak.com/categories/3",
+      "sources": [],
+      "pub_date": 0,
+      "id": 40
+    },
+    {
+      "name": "Geary",
+      "logo": "icons/geary.png",
+      "summary": "Send and receive email",
+      "package": "geary",
+      "category": "http://ubuntu-tweak.com/categories/3",
+      "sources": [],
+      "pub_date": 0,
+      "id": 41
+    },
+    {
+      "name": "HexChat",
+      "logo": "icons/hexchat.png",
+      "summary": "IRC Client",
+      "package": "hexchat",
+      "category": "http://ubuntu-tweak.com/categories/3",
+      "sources": [],
+      "pub_date": 0,
+      "id": 42
+    },
+    {
+      "name": "Konqueror",
+      "logo": "icons/konqueror.png",
+      "summary": "KDE File Manager & Web Browser",
+      "package": "konqueror",
+      "category": "http://ubuntu-tweak.com/categories/3",
+      "sources": [],
+      "pub_date": 0,
+      "id": 43
+    },
+    {
+      "name": "Liferea",
+      "logo": "icons/liferea.png",
+      "summary": "Keep up with your feeds",
+      "package": "liferea",
+      "category": "http://ubuntu-tweak.com/categories/3",
+      "sources": [],
+      "pub_date": 0,
+      "id": 44
+    },
+    {
+      "name": "Mumble",
+      "logo": "icons/mumble.png",
+      "summary": "Low latency encrypted VoIP client",
+      "package": "mumble",
+      "category": "http://ubuntu-tweak.com/categories/3",
+      "sources": [],
+      "pub_date": 0,
+      "id": 45
+    },
+    {
+      "name": "NetSurf Web Browser",
+      "logo": "icons/netsurf-gtk.png",
+      "summary": "Browse the World Wide Web",
+      "package": "netsurf-gtk",
+      "category": "http://ubuntu-tweak.com/categories/3",
+      "sources": [],
+      "pub_date": 0,
+      "id": 46
+    },
+    {
+      "name": "Pidgin",
+      "logo": "icons/pidgin.png",
+      "summary": "Instant Messaging Client",
+      "package": "pidgin",
+      "category": "http://ubuntu-tweak.com/categories/3",
+      "sources": [],
+      "pub_date": 0,
+      "id": 47
+    },
+    {
+      "name": "qBittorrent",
+      "logo": "icons/qbittorrent.png",
+      "summary": "An open-source Bittorrent client",
+      "package": "qbittorrent",
+      "category": "http://ubuntu-tweak.com/categories/3",
+      "sources": [],
+      "pub_date": 0,
+      "is_featured": true,
+      "id": 48
+    },
+    {
+      "name": "Remmina",
+      "logo": "icons/remmina.png",
+      "summary": "Remote Desktop Client",
+      "package": "remmina",
+      "category": "http://ubuntu-tweak.com/categories/3",
+      "sources": [],
+      "pub_date": 0,
+      "id": 49
+    },
+    {
+      "name": "Thunderbird",
+      "logo": "icons/thunderbird.png",
+      "summary": "Read and manage email and calendars.",
+      "package": "thunderbird",
+      "category": "http://ubuntu-tweak.com/categories/3",
+      "sources": [],
+      "pub_date": 0,
+      "is_featured": true,
+      "id": 50
+    },
+    {
+      "name": "Transmission",
+      "logo": "icons/transmission-gtk.png",
+      "summary": "Download and share files over BitTorrent",
+      "package": "transmission-gtk",
+      "category": "http://ubuntu-tweak.com/categories/3",
+      "sources": [],
+      "pub_date": 0,
+      "id": 51
+    },
+    {
+      "name": "uGet",
+      "logo": "icons/uget.png",
+      "summary": "Download multiple URLs and apply it to one of setting/queue.",
+      "package": "uget",
+      "category": "http://ubuntu-tweak.com/categories/3",
+      "sources": [],
+      "pub_date": 0,
+      "id": 52
+    },
+    {
+      "name": "AbiWord",
+      "logo": "icons/abiword.png",
+      "summary": "Compose, edit, and view documents",
+      "package": "abiword",
+      "category": "http://ubuntu-tweak.com/categories/4",
+      "sources": [],
+      "pub_date": 0,
+      "id": 53
+    },
+    {
+      "name": "Apostrophe",
+      "logo": "icons/apostrophe.png",
+      "summary": "Edit Markdown in style",
+      "package": "apostrophe",
+      "category": "http://ubuntu-tweak.com/categories/4",
+      "sources": [],
+      "pub_date": 0,
+      "id": 54
+    },
+    {
+      "name": "Atril Document Viewer",
+      "logo": "icons/atril.png",
+      "summary": "View multi-page documents",
+      "package": "atril",
+      "category": "http://ubuntu-tweak.com/categories/4",
+      "sources": [],
+      "pub_date": 0,
+      "id": 55
+    },
+    {
+      "name": "calibre - E-book Viewer",
+      "logo": "icons/calibre.png",
+      "summary": "Read e-books in over a dozen different formats",
+      "package": "calibre",
+      "category": "http://ubuntu-tweak.com/categories/4",
+      "sources": [],
+      "pub_date": 0,
+      "id": 56
+    },
+    {
+      "name": "Evince",
+      "logo": "icons/evince.png",
+      "summary": "Document viewer for popular document formats",
+      "package": "evince",
+      "category": "http://ubuntu-tweak.com/categories/4",
+      "sources": [],
+      "pub_date": 0,
+      "id": 57
+    },
+    {
+      "name": "ghostwriter",
+      "logo": "icons/ghostwriter.png",
+      "summary": "Distraction-free text editor for Markdown",
+      "package": "ghostwriter",
+      "category": "http://ubuntu-tweak.com/categories/4",
+      "sources": [],
+      "pub_date": 0,
+      "id": 58
+    },
+    {
+      "name": "Gnumeric",
+      "logo": "icons/gnumeric.png",
+      "summary": "Calculation, Analysis, and Visualization of Information",
+      "package": "gnumeric",
+      "category": "http://ubuntu-tweak.com/categories/4",
+      "sources": [],
+      "pub_date": 0,
+      "id": 59
+    },
+    {
+      "name": "HomeBank",
+      "logo": "icons/homebank.png",
+      "summary": "Free, easy, personal accounting, for everyone",
+      "package": "homebank",
+      "category": "http://ubuntu-tweak.com/categories/4",
+      "sources": [],
+      "pub_date": 0,
+      "id": 60
+    },
+    {
+      "name": "LibreOffice Base",
+      "logo": "icons/libreoffice-base.png",
+      "summary": "Database manager part of the LibreOffice productivity suite",
+      "package": "libreoffice-base",
+      "category": "http://ubuntu-tweak.com/categories/4",
+      "sources": [],
+      "pub_date": 0,
+      "id": 61
+    },
+    {
+      "name": "LibreOffice Calc",
+      "logo": "icons/libreoffice-calc.png",
+      "summary": "Spreadsheet program of the LibreOffice productivity suite",
+      "package": "libreoffice-calc",
+      "category": "http://ubuntu-tweak.com/categories/4",
+      "sources": [],
+      "pub_date": 0,
+      "id": 62
+    },
+    {
+      "name": "LibreOffice Draw",
+      "logo": "icons/libreoffice-draw.png",
+      "summary": "Graphics editor part of the LibreOffice productivity suite",
+      "package": "libreoffice-draw",
+      "category": "http://ubuntu-tweak.com/categories/4",
+      "sources": [],
+      "pub_date": 0,
+      "id": 63
+    },
+    {
+      "name": "LibreOffice Impress",
+      "logo": "icons/libreoffice-impress.png",
+      "summary": "Presentation program of the LibreOffice productivity suite",
+      "package": "libreoffice-impress",
+      "category": "http://ubuntu-tweak.com/categories/4",
+      "sources": [],
+      "pub_date": 0,
+      "id": 64
+    },
+    {
+      "name": "LibreOffice Math",
+      "logo": "icons/libreoffice-math.png",
+      "summary": "Create and edit scientific formulas and equations.",
+      "package": "libreoffice-math",
+      "category": "http://ubuntu-tweak.com/categories/4",
+      "sources": [],
+      "pub_date": 0,
+      "id": 65
+    },
+    {
+      "name": "LibreOffice Writer",
+      "logo": "icons/libreoffice-writer.png",
+      "summary": "Word processor part of the LibreOffice productivity suite",
+      "package": "libreoffice-writer",
+      "category": "http://ubuntu-tweak.com/categories/4",
+      "sources": [],
+      "pub_date": 0,
+      "is_featured": true,
+      "id": 66
+    },
+    {
+      "name": "Okular",
+      "logo": "icons/okular.png",
+      "summary": "View and annotate documents",
+      "package": "okular",
+      "category": "http://ubuntu-tweak.com/categories/4",
+      "sources": [],
+      "pub_date": 0,
+      "id": 67
+    },
+    {
+      "name": "PDF Arranger",
+      "logo": "icons/pdfarranger.png",
+      "summary": "Merge, shuffle, and crop PDFs",
+      "package": "pdfarranger",
+      "category": "http://ubuntu-tweak.com/categories/4",
+      "sources": [],
+      "pub_date": 0,
+      "id": 68
+    },
+    {
+      "name": "Xournal++",
+      "logo": "icons/xournalpp.png",
+      "summary": "Take handwritten notes",
+      "package": "xournalpp",
+      "category": "http://ubuntu-tweak.com/categories/4",
+      "sources": [],
+      "pub_date": 0,
+      "id": 69
+    },
+    {
+      "name": "Ark",
+      "logo": "icons/ark.png",
+      "summary": "Archiving Tool",
+      "package": "ark",
+      "category": "http://ubuntu-tweak.com/categories/5",
+      "sources": [],
+      "pub_date": 0,
+      "id": 70
+    },
+    {
+      "name": "BleachBit (as root)",
+      "logo": "icons/bleachbit.png",
+      "summary": "Free space and maintain privacy",
+      "package": "bleachbit",
+      "category": "http://ubuntu-tweak.com/categories/5",
+      "sources": [],
+      "pub_date": 0,
+      "id": 71
+    },
+    {
+      "name": "Calculator",
+      "logo": "icons/gnome-calculator.png",
+      "summary": "Perform arithmetic, scientific or financial calculations",
+      "package": "gnome-calculator",
+      "category": "http://ubuntu-tweak.com/categories/5",
+      "sources": [],
+      "pub_date": 0,
+      "is_featured": true,
+      "id": 72
+    },
+    {
+      "name": "CopyQ",
+      "logo": "icons/copyq.png",
+      "summary": "Advanced clipboard manager",
+      "package": "copyq",
+      "category": "http://ubuntu-tweak.com/categories/5",
+      "sources": [],
+      "pub_date": 0,
+      "id": 73
+    },
+    {
+      "name": "Disk Usage Analyzer",
+      "logo": "icons/baobab.png",
+      "summary": "Check folder sizes and available disk space",
+      "package": "baobab",
+      "category": "http://ubuntu-tweak.com/categories/5",
+      "sources": [],
+      "pub_date": 0,
+      "id": 74
+    },
+    {
+      "name": "Disks",
+      "logo": "icons/gnome-disk-utility.png",
+      "summary": "Disk management utility for GNOME",
+      "package": "gnome-disk-utility",
+      "category": "http://ubuntu-tweak.com/categories/5",
+      "sources": [],
+      "pub_date": 0,
+      "id": 75
+    },
+    {
+      "name": "File Roller",
+      "logo": "icons/file-roller.png",
+      "summary": "Open, modify and create compressed archive files",
+      "package": "file-roller",
+      "category": "http://ubuntu-tweak.com/categories/5",
+      "sources": [],
+      "pub_date": 0,
+      "id": 76
+    },
+    {
+      "name": "KCalc",
+      "logo": "icons/kcalc.png",
+      "summary": "Scientific calculator",
+      "package": "kcalc",
+      "category": "http://ubuntu-tweak.com/categories/5",
+      "sources": [],
+      "pub_date": 0,
+      "id": 77
+    },
+    {
+      "name": "Logs",
+      "logo": "icons/gnome-logs.png",
+      "summary": "View detailed event logs for the system",
+      "package": "gnome-logs",
+      "category": "http://ubuntu-tweak.com/categories/5",
+      "sources": [],
+      "pub_date": 0,
+      "id": 78
+    },
+    {
+      "name": "Passwords and Keys",
+      "logo": "icons/seahorse.png",
+      "summary": "Manage your passwords and encryption keys",
+      "package": "seahorse",
+      "category": "http://ubuntu-tweak.com/categories/5",
+      "sources": [],
+      "pub_date": 0,
+      "id": 79
+    },
+    {
+      "name": "Plank",
+      "logo": "icons/plank.png",
+      "summary": "Stupidly simple.",
+      "package": "plank",
+      "category": "http://ubuntu-tweak.com/categories/5",
+      "sources": [],
+      "pub_date": 0,
+      "id": 80
+    },
+    {
+      "name": "Redshift",
+      "logo": "icons/redshift-gtk.png",
+      "summary": "Adjusts the color temperature of your screen according to your surroundings",
+      "package": "redshift-gtk",
+      "category": "http://ubuntu-tweak.com/categories/5",
+      "sources": [],
+      "pub_date": 0,
+      "id": 81
+    },
+    {
+      "name": "Terminal",
+      "logo": "icons/gnome-terminal.png",
+      "summary": "Use the command line",
+      "package": "gnome-terminal",
+      "category": "http://ubuntu-tweak.com/categories/5",
+      "sources": [],
+      "pub_date": 0,
+      "id": 82
+    },
+    {
+      "name": "Terminator",
+      "logo": "icons/terminator.png",
+      "summary": "Multiple terminals in one window",
+      "package": "terminator",
+      "category": "http://ubuntu-tweak.com/categories/5",
+      "sources": [],
+      "pub_date": 0,
+      "id": 83
+    },
+    {
+      "name": "Variety",
+      "logo": "icons/variety.png",
+      "summary": "Wallpaper changer that automatically downloads wallpapers",
+      "package": "variety",
+      "category": "http://ubuntu-tweak.com/categories/5",
+      "sources": [],
+      "pub_date": 0,
+      "id": 84
+    },
+    {
+      "name": "Arduino IDE",
+      "logo": "icons/arduino.png",
+      "summary": "Open-source electronics prototyping platform",
+      "package": "arduino",
+      "category": "http://ubuntu-tweak.com/categories/6",
+      "sources": [],
+      "pub_date": 0,
+      "id": 85
+    },
+    {
+      "name": "Bluefish",
+      "logo": "icons/bluefish.png",
+      "summary": "Code and text editor with many web and software development extras",
+      "package": "bluefish",
+      "category": "http://ubuntu-tweak.com/categories/6",
+      "sources": [],
+      "pub_date": 0,
+      "id": 86
+    },
+    {
+      "name": "DB Browser for SQLite",
+      "logo": "icons/sqlitebrowser.png",
+      "summary": "Light GUI editor for SQLite databases",
+      "package": "sqlitebrowser",
+      "category": "http://ubuntu-tweak.com/categories/6",
+      "sources": [],
+      "pub_date": 0,
+      "id": 87
+    },
+    {
+      "name": "Emacs (GUI)",
+      "logo": "icons/emacs-gtk.png",
+      "summary": "GNU Emacs is an extensible, customizable text editor - and more",
+      "package": "emacs-gtk",
+      "category": "http://ubuntu-tweak.com/categories/6",
+      "sources": [],
+      "pub_date": 0,
+      "id": 88
+    },
+    {
+      "name": "Geany",
+      "logo": "icons/geany.png",
+      "summary": "A fast and lightweight IDE using GTK+",
+      "package": "geany",
+      "category": "http://ubuntu-tweak.com/categories/6",
+      "sources": [],
+      "pub_date": 0,
+      "is_featured": true,
+      "id": 89
+    },
+    {
+      "name": "Git DAG",
+      "logo": "icons/git-cola.png",
+      "summary": "Git history GUI",
+      "package": "git-cola",
+      "category": "http://ubuntu-tweak.com/categories/6",
+      "sources": [],
+      "pub_date": 0,
+      "id": 90
+    },
+    {
+      "name": "gitg",
+      "logo": "icons/gitg.png",
+      "summary": "Graphical user interface for git",
+      "package": "gitg",
+      "category": "http://ubuntu-tweak.com/categories/6",
+      "sources": [],
+      "pub_date": 0,
+      "id": 91
+    },
+    {
+      "name": "Kate",
+      "logo": "icons/kate.png",
+      "summary": "Advanced text editor",
+      "package": "kate",
+      "category": "http://ubuntu-tweak.com/categories/6",
+      "sources": [],
+      "pub_date": 0,
+      "id": 92
+    },
+    {
+      "name": "KDevelop",
+      "logo": "icons/kdevelop.png",
+      "summary": "Featureful, plugin-extensible IDE for C/C++ and other programming languages",
+      "package": "kdevelop",
+      "category": "http://ubuntu-tweak.com/categories/6",
+      "sources": [],
+      "pub_date": 0,
+      "id": 93
+    },
+    {
+      "name": "Meld",
+      "logo": "icons/meld.png",
+      "summary": "Compare and merge your files",
+      "package": "meld",
+      "category": "http://ubuntu-tweak.com/categories/6",
+      "sources": [],
+      "pub_date": 0,
+      "id": 94
+    },
+    {
+      "name": "Qt Creator",
+      "logo": "icons/qtcreator.png",
+      "summary": "Cross-platform integrated development environment (IDE)",
+      "package": "qtcreator",
+      "category": "http://ubuntu-tweak.com/categories/6",
+      "sources": [],
+      "pub_date": 0,
+      "id": 95
+    },
+    {
+      "name": "0 A.D.",
+      "logo": "icons/0ad.png",
+      "summary": "Real-time strategy game",
+      "package": "0ad",
+      "category": "http://ubuntu-tweak.com/categories/7",
+      "sources": [],
+      "pub_date": 0,
+      "is_featured": true,
+      "id": 96
+    },
+    {
+      "name": "Aisleriot Solitaire",
+      "logo": "icons/aisleriot.png",
+      "summary": "Play many different solitaire games",
+      "package": "aisleriot",
+      "category": "http://ubuntu-tweak.com/categories/7",
+      "sources": [],
+      "pub_date": 0,
+      "id": 97
+    },
+    {
+      "name": "Endless Sky",
+      "logo": "icons/endless-sky.png",
+      "summary": "Space exploration and combat game",
+      "package": "endless-sky",
+      "category": "http://ubuntu-tweak.com/categories/7",
+      "sources": [],
+      "pub_date": 0,
+      "id": 98
+    },
+    {
+      "name": "FlightGear",
+      "logo": "icons/flightgear.png",
+      "summary": "A free and highly sophisticated flight simulator",
+      "package": "flightgear",
+      "category": "http://ubuntu-tweak.com/categories/7",
+      "sources": [],
+      "pub_date": 0,
+      "id": 99
+    },
+    {
+      "name": "Frozen-Bubble",
+      "logo": "icons/frozen-bubble.png",
+      "summary": "Pop out the bubbles!",
+      "package": "frozen-bubble",
+      "category": "http://ubuntu-tweak.com/categories/7",
+      "sources": [],
+      "pub_date": 0,
+      "id": 100
+    },
+    {
+      "name": "GNOME Sudoku",
+      "logo": "icons/gnome-sudoku.png",
+      "summary": "Test yourself in the classic puzzle",
+      "package": "gnome-sudoku",
+      "category": "http://ubuntu-tweak.com/categories/7",
+      "sources": [],
+      "pub_date": 0,
+      "id": 101
+    },
+    {
+      "name": "Hedgewars",
+      "logo": "icons/hedgewars.png",
+      "summary": "Funny turn-based artillery game, featuring fighting hedgehogs!",
+      "package": "hedgewars",
+      "category": "http://ubuntu-tweak.com/categories/7",
+      "sources": [],
+      "pub_date": 0,
+      "id": 102
+    },
+    {
+      "name": "Mahjongg",
+      "logo": "icons/gnome-mahjongg.png",
+      "summary": "Match tiles and clear the board",
+      "package": "gnome-mahjongg",
+      "category": "http://ubuntu-tweak.com/categories/7",
+      "sources": [],
+      "pub_date": 0,
+      "id": 103
+    },
+    {
+      "name": "Neverball",
+      "logo": "icons/neverball.png",
+      "summary": "A 3D arcade game with a ball",
+      "package": "neverball",
+      "category": "http://ubuntu-tweak.com/categories/7",
+      "sources": [],
+      "pub_date": 0,
+      "id": 104
+    },
+    {
+      "name": "Neverputt",
+      "logo": "icons/neverputt.png",
+      "summary": "A 3D mini golf game",
+      "package": "neverputt",
+      "category": "http://ubuntu-tweak.com/categories/7",
+      "sources": [],
+      "pub_date": 0,
+      "id": 105
+    },
+    {
+      "name": "OpenArena",
+      "logo": "icons/openarena.png",
+      "summary": "A fast-paced 3D first-person shooter, similar to id Software Inc.'s Quake III Arena",
+      "package": "openarena",
+      "category": "http://ubuntu-tweak.com/categories/7",
+      "sources": [],
+      "pub_date": 0,
+      "id": 106
+    },
+    {
+      "name": "OpenTTD",
+      "logo": "icons/openttd.png",
+      "summary": "A simulation game based on Transport Tycoon Deluxe",
+      "package": "openttd",
+      "category": "http://ubuntu-tweak.com/categories/7",
+      "sources": [],
+      "pub_date": 0,
+      "id": 107
+    },
+    {
+      "name": "SuperTux",
+      "logo": "icons/supertux.png",
+      "summary": "A jump-and-run game starring Tux the Penguin",
+      "package": "supertux",
+      "category": "http://ubuntu-tweak.com/categories/7",
+      "sources": [],
+      "pub_date": 0,
+      "id": 108
+    },
+    {
+      "name": "SuperTuxKart",
+      "logo": "icons/supertuxkart.png",
+      "summary": "A 3D open-source kart racing game",
+      "package": "supertuxkart",
+      "category": "http://ubuntu-tweak.com/categories/7",
+      "sources": [],
+      "pub_date": 0,
+      "id": 109
+    },
+    {
+      "name": "Warzone 2100",
+      "logo": "icons/warzone2100.png",
+      "summary": "Postnuclear realtime strategy",
+      "package": "warzone2100",
+      "category": "http://ubuntu-tweak.com/categories/7",
+      "sources": [],
+      "pub_date": 0,
+      "id": 110
+    },
+    {
+      "name": "Jmol",
+      "logo": "icons/jmol.png",
+      "summary": "Java molecular viewer for three-dimensional chemical structures",
+      "package": "jmol",
+      "category": "http://ubuntu-tweak.com/categories/8",
+      "sources": [],
+      "pub_date": 0,
+      "id": 111
+    },
+    {
+      "name": "Kalzium",
+      "logo": "icons/kalzium.png",
+      "summary": "Periodic Table of Elements",
+      "package": "kalzium",
+      "category": "http://ubuntu-tweak.com/categories/8",
+      "sources": [],
+      "pub_date": 0,
+      "id": 112
+    },
+    {
+      "name": "KGeography",
+      "logo": "icons/kgeography.png",
+      "summary": "Geography learning tool",
+      "package": "kgeography",
+      "category": "http://ubuntu-tweak.com/categories/8",
+      "sources": [],
+      "pub_date": 0,
+      "id": 113
+    },
+    {
+      "name": "KLettres",
+      "logo": "icons/klettres.png",
+      "summary": "Learn The Alphabet",
+      "package": "klettres",
+      "category": "http://ubuntu-tweak.com/categories/8",
+      "sources": [],
+      "pub_date": 0,
+      "id": 114
+    },
+    {
+      "name": "KStars",
+      "logo": "icons/kstars.png",
+      "summary": "Desktop Planetarium",
+      "package": "kstars",
+      "category": "http://ubuntu-tweak.com/categories/8",
+      "sources": [],
+      "pub_date": 0,
+      "id": 115
+    },
+    {
+      "name": "KTouch",
+      "logo": "icons/ktouch.png",
+      "summary": "Touch Typing Tutor",
+      "package": "ktouch",
+      "category": "http://ubuntu-tweak.com/categories/8",
+      "sources": [],
+      "pub_date": 0,
+      "id": 116
+    },
+    {
+      "name": "Marble",
+      "logo": "icons/marble.png",
+      "summary": "Virtual Globe",
+      "package": "marble",
+      "category": "http://ubuntu-tweak.com/categories/8",
+      "sources": [],
+      "pub_date": 0,
+      "id": 117
+    },
+    {
+      "name": "Stellarium",
+      "logo": "icons/stellarium.png",
+      "summary": "Desktop Planetarium",
+      "package": "stellarium",
+      "category": "http://ubuntu-tweak.com/categories/8",
+      "sources": [],
+      "pub_date": 0,
+      "is_featured": true,
+      "id": 118
+    },
+    {
+      "name": "Tux Typing",
+      "logo": "icons/tuxtype.png",
+      "summary": "Educational typing tutor game starring Tux",
+      "package": "tuxtype",
+      "category": "http://ubuntu-tweak.com/categories/8",
+      "sources": [],
+      "pub_date": 0,
+      "id": 119
+    },
+    {
+      "name": "WordQuiz",
+      "logo": "icons/kwordquiz.png",
+      "summary": "Flash card trainer",
+      "package": "kwordquiz",
+      "category": "http://ubuntu-tweak.com/categories/8",
+      "sources": [],
+      "pub_date": 0,
+      "id": 120
+    },
+    {
+      "name": "Boxes",
+      "logo": "icons/gnome-boxes.png",
+      "summary": "Virtualization made simple",
+      "package": "gnome-boxes",
+      "category": "http://ubuntu-tweak.com/categories/9",
+      "sources": [],
+      "pub_date": 0,
+      "is_featured": true,
+      "id": 121
+    },
+    {
+      "name": "Firmware",
+      "logo": "icons/gnome-firmware.png",
+      "summary": "Install firmware on devices",
+      "package": "gnome-firmware",
+      "category": "http://ubuntu-tweak.com/categories/9",
+      "sources": [],
+      "pub_date": 0,
+      "id": 122
+    },
+    {
+      "name": "Software",
+      "logo": "icons/gnome-software.png",
+      "summary": "Install and update apps",
+      "package": "gnome-software",
+      "category": "http://ubuntu-tweak.com/categories/9",
+      "sources": [],
+      "pub_date": 0,
+      "id": 123
+    },
+    {
+      "name": "Synaptic Package Manager",
+      "logo": "icons/synaptic.png",
+      "summary": "Install, remove and upgrade software packages",
+      "package": "synaptic",
+      "category": "http://ubuntu-tweak.com/categories/9",
+      "sources": [],
+      "pub_date": 0,
+      "id": 124
+    },
+    {
+      "name": "Timeshift",
+      "logo": "icons/timeshift.png",
+      "summary": "System restore utility for Linux",
+      "package": "timeshift",
+      "category": "http://ubuntu-tweak.com/categories/9",
+      "sources": [],
+      "pub_date": 0,
+      "id": 125
+    },
+    {
+      "name": "Virtual Machine Manager",
+      "logo": "icons/virt-manager.png",
+      "summary": "Graphically manage KVM, Xen, or LXC via libvirt",
+      "package": "virt-manager",
+      "category": "http://ubuntu-tweak.com/categories/9",
+      "sources": [],
+      "pub_date": 0,
+      "id": 126
+    }
+  ]
+}

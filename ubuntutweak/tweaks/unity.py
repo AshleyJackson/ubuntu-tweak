@@ -28,8 +28,18 @@ from ubuntutweak.gui.containers import GridPack
 from ubuntutweak.modules  import TweakModule
 from ubuntutweak.factory import WidgetFactory
 from ubuntutweak.settings.gconfsettings import GconfSetting
+from ubuntutweak.settings.compizsettings import CompizPlugin
+from ubuntutweak.settings.gsettings import GSetting
 
 log = logging.getLogger('Unity')
+
+UNITY_GSETTINGS = (
+    'com.canonical.unity.webapps.integration-allowed',
+    'com.canonical.Unity.form-factor',
+    'com.canonical.Unity2d.Dash.full-screen',
+    'com.canonical.Unity2d.Launcher.super-key-enable',
+    'com.canonical.Unity2d.Launcher.hide-mode',
+)
 
 
 class Unity(TweakModule):
@@ -38,6 +48,13 @@ class Unity(TweakModule):
     __icon__ = 'plugin-unityshell'
     __category__ = 'desktop'
     __desktop__ = ['ubuntu', 'ubuntu-2d']
+
+    @classmethod
+    def is_active(cls):
+        return (super(Unity, cls).is_active() and
+                (CompizPlugin.is_available('unityshell', 'show_hud') or
+                 any(GSetting.is_available(key)
+                     for key in UNITY_GSETTINGS)))
 
     utext_hud = _('HUD:')
     utext_overlay = _('Shortcut hints overlay:')

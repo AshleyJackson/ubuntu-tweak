@@ -35,6 +35,7 @@ class Fonts(TweakModule):
     utext_monospace_font = _("Monospace font:")
     utext_document_font = _("Document font:")
     utext_window_title_font = _("Window title bar font:")
+    utext_font_rendering = _("Font rendering:")
     utext_hinting = _("Hinting:")
     utext_antialiasing = _("Antialiasing:")
     utext_subpixel_order = _("Subpixel order:")
@@ -92,7 +93,19 @@ class Fonts(TweakModule):
                         backend="gsettings",
                         enable_reset=True),
                     (window_font_label, window_font_button, window_font_reset_button),
+                    WidgetFactory.create("Switch",
+                        label=_("Use system title bar font:"),
+                        key="org.gnome.desktop.wm.preferences.titlebar-uses-system-font",
+                        backend="gsettings",
+                        enable_reset=True),
                     Gtk.Separator(),
+                    WidgetFactory.create("ComboBox",
+                        label=self.utext_font_rendering,
+                        key="org.gnome.desktop.interface.font-rendering",
+                        values=('automatic', 'manual'),
+                        texts=(_('Automatic'), _('Manual')),
+                        backend="gsettings",
+                        enable_reset=True),
                     WidgetFactory.create("ComboBox",
                         label=self.utext_hinting,
                         key="org.gnome.desktop.interface.font-hinting",

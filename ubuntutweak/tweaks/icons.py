@@ -22,6 +22,7 @@ from gi.repository import GObject, Gtk
 from ubuntutweak.gui.containers import GridPack
 from ubuntutweak.modules  import TweakModule
 from ubuntutweak.factory import WidgetFactory
+from ubuntutweak.settings.gsettings import GSetting
 
 computer_icon = {
     "label": _('Show "Computer" icon'),
@@ -52,9 +53,44 @@ network_icon = {
 }
 
 if system.CODENAME != 'precise':
-    desktop_icons = (home_icon, trash_icon, network_icon)
+    legacy_desktop_icons = (home_icon, trash_icon, network_icon)
 else:
-    desktop_icons = (computer_icon, home_icon, trash_icon, network_icon)
+    legacy_desktop_icons = (computer_icon, home_icon, trash_icon, network_icon)
+
+legacy_desktop_icons += ({
+    "label": _('Show mounted volumes'),
+    "visible_key": "org.gnome.nautilus.desktop.volumes-visible",
+    "icon_name": "drive-harddisk"
+},)
+
+
+def get_desktop_icon_settings():
+    ding_home_key = 'org.gnome.shell.extensions.ding.show-home'
+    if GSetting.is_available(ding_home_key):
+        settings = (
+            {
+                "label": _('Show "Home Folder" icon'),
+                "visible_key": ding_home_key,
+            },
+            {
+                "label": _('Show "Trash" icon'),
+                "visible_key": 'org.gnome.shell.extensions.ding.show-trash',
+            },
+            {
+                "label": _('Show mounted volumes'),
+                "visible_key": 'org.gnome.shell.extensions.ding.show-volumes',
+            },
+            {
+                "label": _('Show network volumes'),
+                "visible_key":
+                    'org.gnome.shell.extensions.ding.show-network-volumes',
+            },
+        )
+    else:
+        settings = legacy_desktop_icons
+
+    return tuple(item for item in settings
+                 if GSetting.is_available(item['visible_key']))
 
 class DesktopIcon(Gtk.VBox):
     def __init__(self, item):
@@ -64,7 +100,15 @@ class DesktopIcon(Gtk.VBox):
                                                 label=item["label"],
                                                 key=item["visible_key"],
                                                 backend="gsettings")
+        if self.show_button is None:
+            return
+
+        if not item.get('name_key') or \
+                not GSetting.is_available(item['name_key']):
+            self.pack_start(self.show_button, False, False, 0)
+            return
         self.show_button.connect('toggled', self.on_show_button_changed)
+
         self.pack_start(self.show_button, False, False, 0)
 
         self.show_hbox = Gtk.HBox(spacing=12)
@@ -80,12 +124,16 @@ class DesktopIcon(Gtk.VBox):
                                                   label=_('Rename'),
                                                   key=item["name_key"],
                                                   backend="gsettings")
+        if self.rename_button is None:
+            return
         self.rename_button.connect('toggled', self.on_show_button_changed)
         vbox = Gtk.VBox(spacing=6)
         self.show_hbox.pack_start(vbox, False, False, 0)
         vbox.pack_start(self.rename_button, False, False, 0)
 
         self.entry = WidgetFactory.create("Entry", key=item["name_key"], backend="gsettings")
+        if self.entry is None:
+            return
         self.entry.connect('insert-at-cursor', self.on_entry_focus_out)
         if not self.rename_button.get_active():
             self.entry.set_sensitive(False)
@@ -121,41 +169,55 @@ class Icons(TweakModule):
     def __init__(self):
         TweakModule.__init__(self)
 
-        show_label, show_switch = WidgetFactory.create("Switch",
-                                                label=self.utext_show_icon,
-                                                key="org.gnome.desktop.background.show-desktop-icons",
-                                                backend="gsettings")
+        uses_ding = GSetting.is_available(
+            'org.gnome.shell.extensions.ding.show-home')
+        if uses_ding:
+            show_label, show_switch = None, None
+        else:
+            show_label, show_switch = WidgetFactory.create(
+                "Switch",
+                label=self.utext_show_icon,
+                key="org.gnome.desktop.background.show-desktop-icons",
+                backend="gsettings")
 
         setting_list = []
+        for item in get_desktop_icon_settings():
+            icon_setting = DesktopIcon(item)
+            if icon_setting.get_children():
+                setting_list.append(icon_setting)
+
+        home_contents_key = (
+            'org.gnome.nautilus.preferences.desktop-is-home-dir')
+        if system.CODENAME == 'precise' and \
+                GSetting.is_available(home_contents_key):
+            home_contents_button = WidgetFactory.create("CheckButton",
+                                          label=self.utext_home_folder,
+                                          key=home_contents_key,
+                                          backend="gsettings")
+            if home_contents_button is not None:
+                setting_list.append(home_contents_button)
+
+        grid_items = []
         if show_switch is not None:
             show_switch.connect(
                 'notify::active', self.on_show_button_changed, setting_list)
+            grid_items.extend(((show_label, show_switch),))
 
-        for item in desktop_icons:
-            setting_list.append(DesktopIcon(item))
+            notes_label = Gtk.Label()
+            notes_label.set_property('halign', Gtk.Align.START)
+            notes_label.set_markup('<span size="smaller">%s</span>' % \
+                    _('Note: switch off this option will make the desktop unclickable'))
+            notes_label._ut_left = 1
+            grid_items.append(notes_label)
 
-        volumes_button = WidgetFactory.create("CheckButton",
-                                      label=self.utext_mount_volume,
-                                      key="org.gnome.nautilus.desktop.volumes-visible",
-                                      backend="gsettings")
-        setting_list.append(volumes_button)
+        grid_items.extend(setting_list)
+        if not grid_items:
+            unavailable_label = Gtk.Label(
+                label=_('Desktop icon settings are unavailable on this desktop.'))
+            unavailable_label.set_line_wrap(True)
+            grid_items.append(unavailable_label)
 
-        if system.CODENAME == 'precise':
-            home_contents_button = WidgetFactory.create("CheckButton",
-                                          label=self.utext_home_folder,
-                                          key="org.gnome.nautilus.preferences.desktop-is-home-dir",
-                                          backend="gsettings")
-            setting_list.append(home_contents_button)
-
-        notes_label = Gtk.Label()
-        notes_label.set_property('halign', Gtk.Align.START)
-        notes_label.set_markup('<span size="smaller">%s</span>' % \
-                _('Note: switch off this option will make the desktop unclickable'))
-        notes_label._ut_left = 1
-
-        grid_box = GridPack((show_label, show_switch),
-                            notes_label,
-                            *setting_list)
+        grid_box = GridPack(*grid_items)
         self.add_start(grid_box)
         if show_switch is not None:
             self.on_show_button_changed(show_switch, None, setting_list)

@@ -1,5 +1,6 @@
 import configparser
 import gettext
+import json
 import os
 import shutil
 import subprocess
@@ -11,6 +12,15 @@ from pathlib import Path
 
 
 class TestInstalledResources(unittest.TestCase):
+    def test_bundle_uses_host_wayland_libraries(self):
+        build_script = Path(__file__).resolve().parent.parent / \
+            'build' / 'docker' / 'build-bundle.sh'
+        script = build_script.read_text(encoding='utf-8')
+
+        self.assertIn('libwayland-*.so*) return 0 ;;', script)
+        self.assertIn(
+            'host Wayland libraries must not be bundled', script)
+
     def _copy_source(self, target):
         source = Path(__file__).resolve().parent.parent
         shutil.copytree(
@@ -37,12 +47,33 @@ class TestInstalledResources(unittest.TestCase):
             self.assertTrue(policy.is_file(), 'PolicyKit policy is not installed')
             self.assertTrue(desktop.is_file(), 'Desktop entry is not installed')
 
+            apps_page = share / 'ubuntu-tweak' / 'utapp'
+            for filename in ('index.html', 'app.css', 'app.js',
+                             'applications.json',
+                             'applicationcategories.json'):
+                self.assertTrue(
+                    (apps_page / filename).is_file(),
+                    'Local Apps page resource is not installed: %s' % filename)
+            catalog = json.loads(
+                (apps_page / 'applications.json').read_text(encoding='utf-8'))
+            apps = catalog['objects']
+            self.assertGreaterEqual(len(apps), 100)
+            for app in apps:
+                self.assertTrue(
+                    (apps_page / app['logo']).is_file(),
+                    'Bundled app icon is missing: %s' % app['logo'])
+            for filename in ('THUNDERBIRD-LICENSE.txt', 'MPL-2.0.txt'):
+                self.assertTrue(
+                    (apps_page / 'icons' / filename).is_file(),
+                    'Bundled icon license is missing: %s' % filename)
+
             tree = ET.parse(policy)
             actions = tree.findall('action')
             self.assertEqual(
                 {'com.ubuntu-tweak.daemon.tweak',
                  'com.ubuntu-tweak.daemon.clean',
-                 'com.ubuntu-tweak.daemon.edit-sources'},
+                 'com.ubuntu-tweak.daemon.edit-sources',
+                 'com.ubuntu-tweak.daemon.packages'},
                 {action.get('id') for action in actions})
             self.assertTrue(all(action.find('description') is not None
                                 and action.find('message') is not None

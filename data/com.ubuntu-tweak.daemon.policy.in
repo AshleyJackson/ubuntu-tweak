@@ -50,4 +50,18 @@
     </defaults>
   </action>
 
+  <action id="com.ubuntu-tweak.daemon.packages">
+    <_description>
+      Install or remove software packages
+    </_description>
+    <_message>
+      To install or remove software packages, you need to authenticate.
+    </_message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+
 </policyconfig>

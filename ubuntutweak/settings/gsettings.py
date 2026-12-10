@@ -8,30 +8,66 @@ from ubuntutweak.settings.common import Schema
 log = logging.getLogger('GSetting')
 
 
-class GSettingSchemaUnavailable(Exception):
+class GSettingUnavailable(Exception):
+    """Raised when a GSettings schema or key is not installed."""
+
+
+class GSettingSchemaUnavailable(GSettingUnavailable):
     """Raised when a setting's GSettings schema is not installed."""
+
+
+class GSettingKeyUnavailable(GSettingUnavailable):
+    """Raised when a GSettings key is not defined by its schema."""
 
 
 class GSetting(object):
 
+    @classmethod
+    def _lookup_schema(cls, schema_id):
+        schema_source = Gio.SettingsSchemaSource.get_default()
+        if schema_source is None:
+            return None
+        return schema_source.lookup(schema_id, True)
+
+    @classmethod
+    def is_available(cls, key):
+        if not isinstance(key, str):
+            return False
+
+        schema_id, separator, key_name = key.rpartition('.')
+        if not separator or not key_name:
+            return False
+
+        schema = cls._lookup_schema(schema_id)
+        return schema is not None and key_name in schema.list_keys()
+
     def __init__(self, key=None, default=None, type=None):
+        if not isinstance(key, str):
+            raise GSettingKeyUnavailable(
+                'A GSettings key must be provided as a string')
+
         parts = key.split('.')
         self.schema_id, self.key = '.'.join(parts[:-1]), parts[-1]
+        schema = self._lookup_schema(self.schema_id)
+
+        if schema is None:
+            raise GSettingSchemaUnavailable(
+                'Settings schema "%s" is not installed' % self.schema_id)
+        if self.key not in schema.list_keys():
+            raise GSettingKeyUnavailable(
+                'Settings key "%s" is not installed in schema "%s"' %
+                (self.key, self.schema_id))
 
         self.type = type
         self.default = default
-        self.schema_default = self.default or Schema.load_schema(self.schema_id, self.key)
+        if default is not None:
+            self.schema_default = default
+        else:
+            self.schema_default = Schema.load_schema(self.schema_id, self.key)
         log.debug("Got the schema_default: %s for key: %s.%s" % \
                   (self.schema_default, self.schema_id, self.key))
 
-        if self.schema_id in Gio.Settings.list_schemas():
-            self.settings = Gio.Settings(self.schema_id)
-        else:
-            raise GSettingSchemaUnavailable(
-                'Settings schema "%s" is not installed' % self.schema_id)
-
-        if self.key not in self.settings.list_keys():
-            log.error("No key (%s) for schema %s" % (self.key, self.schema_id))
+        self.settings = Gio.Settings.new(self.schema_id)
 
         if default and self.get_value() == None:
             self.set_value(default)

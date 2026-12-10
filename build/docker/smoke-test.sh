@@ -71,6 +71,7 @@ assert {action.get('id') for action in actions} == {
     'com.ubuntu-tweak.daemon.tweak',
     'com.ubuntu-tweak.daemon.clean',
     'com.ubuntu-tweak.daemon.edit-sources',
+    'com.ubuntu-tweak.daemon.packages',
 }
 assert all(action.find('description') is not None and
            action.find('message') is not None for action in actions)
@@ -88,6 +89,27 @@ UT_INSTALL_TEST_ROOT="$STAGE_ROOT" "$B/bin/ubuntu-tweak" install-daemon \
 grep -q '^Exec=/opt/ubuntu-tweak-bundle/bin/ubuntu-tweak-daemon$' \
   "$STAGE_ROOT/usr/share/dbus-1/system-services/com.ubuntu_tweak.daemon.service" \
   || { echo "=== [fail] staged D-Bus service path"; exit 1; }
+
+# Simulate an older integration whose managed PolicyKit file predates package
+# transactions. Removal should validate against the old installed bundle, not
+# refuse because this new bundle ships a newer policy file.
+installed_policy="$STAGE_ROOT/opt/ubuntu-tweak-bundle/usr/share/polkit-1/actions/com.ubuntu-tweak.daemon.policy"
+system_policy="$STAGE_ROOT/usr/share/polkit-1/actions/com.ubuntu-tweak.daemon.policy"
+legacy_policy="$STAGE_ROOT/legacy-policy.xml"
+"$B/bin/ubuntu-tweak-shell" - "$installed_policy" "$legacy_policy" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+
+tree = ET.parse(sys.argv[1])
+root = tree.getroot()
+for action in list(root.findall('action')):
+    if action.get('id') == 'com.ubuntu-tweak.daemon.packages':
+        root.remove(action)
+tree.write(sys.argv[2], encoding='utf-8', xml_declaration=True)
+PY
+cp "$legacy_policy" "$installed_policy"
+cp "$legacy_policy" "$system_policy"
+
 UT_INSTALL_TEST_ROOT="$STAGE_ROOT" "$B/bin/ubuntu-tweak" remove-daemon \
   || { echo "=== [fail] staged daemon removal"; exit 1; }
 if [ -e "$STAGE_ROOT/opt/ubuntu-tweak-bundle" ] ||
@@ -95,6 +117,20 @@ if [ -e "$STAGE_ROOT/opt/ubuntu-tweak-bundle" ] ||
    [ -e "$STAGE_ROOT/usr/share/dbus-1/system-services/com.ubuntu_tweak.daemon.service" ] ||
    [ -e "$STAGE_ROOT/usr/share/polkit-1/actions/com.ubuntu-tweak.daemon.policy" ]; then
   echo "=== [fail] staged daemon removal left installed files"; exit 1
+fi
+
+UT_INSTALL_TEST_ROOT="$STAGE_ROOT" "$B/bin/ubuntu-tweak" install-daemon \
+  || { echo "=== [fail] staged daemon reinstall"; exit 1; }
+grep -q 'com.ubuntu-tweak.daemon.packages' \
+  "$STAGE_ROOT/usr/share/polkit-1/actions/com.ubuntu-tweak.daemon.policy" \
+  || { echo "=== [fail] new package PolicyKit action was not installed"; exit 1; }
+UT_INSTALL_TEST_ROOT="$STAGE_ROOT" "$B/bin/ubuntu-tweak" remove-daemon \
+  || { echo "=== [fail] staged daemon cleanup"; exit 1; }
+if [ -e "$STAGE_ROOT/opt/ubuntu-tweak-bundle" ] ||
+   [ -e "$STAGE_ROOT/etc/dbus-1/system.d/ubuntu-tweak-daemon.conf" ] ||
+   [ -e "$STAGE_ROOT/usr/share/dbus-1/system-services/com.ubuntu_tweak.daemon.service" ] ||
+   [ -e "$STAGE_ROOT/usr/share/polkit-1/actions/com.ubuntu-tweak.daemon.policy" ]; then
+  echo "=== [fail] staged daemon cleanup left installed files"; exit 1
 fi
 rm -rf -- "$STAGE_ROOT"
 

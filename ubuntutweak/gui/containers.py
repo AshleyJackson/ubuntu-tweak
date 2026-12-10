@@ -130,24 +130,20 @@ class GridPack(Gtk.Grid):
     def _pre_deal_items(self, items):
         new_list = []
         for item in items:
-            if type(item) == list:
-                is_not_none = True
-
-                for sub_item in item:
-                    if sub_item is None:
-                        is_not_none = False
-                        break
-
-                if is_not_none:
+            if isinstance(item, (list, tuple)):
+                if any(sub_item is not None for sub_item in item):
                     new_list.append(item)
             else:
                 if item:
                     new_list.append(item)
 
-        if type(new_list[0]) == Gtk.Separator:
+        if not new_list:
+            return new_list
+
+        if isinstance(new_list[0], Gtk.Separator):
             new_list.pop(0)
 
-        if type(new_list[-1]) == Gtk.Separator:
+        if new_list and isinstance(new_list[-1], Gtk.Separator):
             new_list.pop(-1)
 
         return new_list
