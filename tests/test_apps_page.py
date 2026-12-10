@@ -53,6 +53,31 @@ class TestLocalAppsCatalog(unittest.TestCase):
                 self.assertIn(catalog_dir.resolve(), icon_path.parents)
                 self.assertTrue(icon_path.is_file())
 
+    def test_development_category_includes_the_requested_ide_set(self):
+        applications = load_local_apps_catalog()['applications']['objects']
+        development = {
+            app['package'] for app in applications
+            if app['category_id'] == '6'
+        }
+
+        self.assertGreaterEqual(len(development), 25)
+        self.assertTrue({
+            'gnome-builder',
+            'eric',
+            'lazarus-ide-4.4',
+            'spyder',
+            'thonny',
+            'gambas3-ide',
+            'projectcenter.app',
+            'mcu8051ide',
+            'sasm',
+            'supercollider-ide',
+            'juce-tools',
+            'ktechlab',
+            'codeblocks',
+            'code',
+        }.issubset(development))
+
     def test_page_embeds_catalog_and_uses_local_assets(self):
         html, base_uri = build_local_apps_page()
 

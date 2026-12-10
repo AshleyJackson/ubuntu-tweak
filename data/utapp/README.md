@@ -15,13 +15,19 @@ The local page reads both files on the host and embeds the JSON into its HTML,
 so it makes no network requests. Source metadata is displayed read-only; it
 cannot add package repositories or keys.
 
-The catalogue currently contains 126 apps across Graphics, Multimedia,
-Internet, Office, Utilities, Development, Games, Education, and System.
-App names, summaries, and 125 icons were selected from the Ubuntu AppStream
-metadata and 64x64 icon cache available while preparing this catalogue.
-Thunderbird is retained from the starter list with the official icon from
-Mozilla's `releases-comm-central` repository
+The catalogue currently contains 140 apps across Graphics, Multimedia,
+Internet, Office, Utilities, Development, Games, Education, and System. The
+Development category includes 25 IDEs and programming tools. App names,
+summaries, and 138 icons were selected from the Ubuntu AppStream metadata and
+64x64 icon cache available while preparing this catalogue.
+
+The Visual Studio Code icon is bundled from the installed Microsoft `code`
+package. Thunderbird is retained from the starter list with the official icon
+from Mozilla's `releases-comm-central` repository
 (`mail/branding/thunderbird/default64.png`). Mozilla's branding files are
-under MPL-2.0; Mozilla retains all trademark rights. All icons are bundled
+under MPL-2.0; Mozilla retains all trademark rights. Attribution and license
+texts for Thunderbird are included beside its icon.
+
+PhpStorm is not listed because there is no apt package in the configured
+sources, and this Apps page installs apt packages only. All icons are bundled
 under `icons/`, so the page does not need an icon theme or a network connection.
-The Mozilla attribution and license texts are included beside that icon.

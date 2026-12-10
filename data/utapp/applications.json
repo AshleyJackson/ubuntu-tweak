@@ -876,6 +876,16 @@
       "id": 86
     },
     {
+      "id": 139,
+      "name": "Code::Blocks IDE",
+      "logo": "icons/codeblocks.png",
+      "summary": "Configurable and extensible IDE",
+      "package": "codeblocks",
+      "category": "http://ubuntu-tweak.com/categories/6",
+      "sources": [],
+      "pub_date": 0
+    },
+    {
       "name": "DB Browser for SQLite",
       "logo": "icons/sqlitebrowser.png",
       "summary": "Light GUI editor for SQLite databases",
@@ -894,6 +904,26 @@
       "sources": [],
       "pub_date": 0,
       "id": 88
+    },
+    {
+      "id": 128,
+      "name": "eric7 IDE",
+      "logo": "icons/eric.png",
+      "summary": "Integrated Development Environment for Python",
+      "package": "eric",
+      "category": "http://ubuntu-tweak.com/categories/6",
+      "sources": [],
+      "pub_date": 0
+    },
+    {
+      "id": 132,
+      "name": "Gambas 3",
+      "logo": "icons/gambas3-ide.png",
+      "summary": "Gambas3 Integrated Development Environment",
+      "package": "gambas3-ide",
+      "category": "http://ubuntu-tweak.com/categories/6",
+      "sources": [],
+      "pub_date": 0
     },
     {
       "name": "Geany",
@@ -927,6 +957,16 @@
       "id": 91
     },
     {
+      "id": 127,
+      "name": "GNOME Builder",
+      "logo": "icons/gnome-builder.png",
+      "summary": "Create applications for GNOME",
+      "package": "gnome-builder",
+      "category": "http://ubuntu-tweak.com/categories/6",
+      "sources": [],
+      "pub_date": 0
+    },
+    {
       "name": "Kate",
       "logo": "icons/kate.png",
       "summary": "Advanced text editor",
@@ -947,6 +987,36 @@
       "id": 93
     },
     {
+      "id": 138,
+      "name": "KTechlab",
+      "logo": "icons/ktechlab.png",
+      "summary": "IDE for microcontrollers and electronics",
+      "package": "ktechlab",
+      "category": "http://ubuntu-tweak.com/categories/6",
+      "sources": [],
+      "pub_date": 0
+    },
+    {
+      "id": 129,
+      "name": "Lazarus (4.4)",
+      "logo": "icons/lazarus-ide-4.4.png",
+      "summary": "Lazarus IDE (4.4)",
+      "package": "lazarus-ide-4.4",
+      "category": "http://ubuntu-tweak.com/categories/6",
+      "sources": [],
+      "pub_date": 0
+    },
+    {
+      "id": 134,
+      "name": "MCU 8051 IDE",
+      "logo": "icons/mcu8051ide.png",
+      "summary": "Graphical IDE for MCS-51 based microcontrollers",
+      "package": "mcu8051ide",
+      "category": "http://ubuntu-tweak.com/categories/6",
+      "sources": [],
+      "pub_date": 0
+    },
+    {
       "name": "Meld",
       "logo": "icons/meld.png",
       "summary": "Compare and merge your files",
@@ -957,6 +1027,26 @@
       "id": 94
     },
     {
+      "id": 133,
+      "name": "ProjectCenter",
+      "logo": "icons/projectcenter.app.png",
+      "summary": "The Official GNUstep IDE",
+      "package": "projectcenter.app",
+      "category": "http://ubuntu-tweak.com/categories/6",
+      "sources": [],
+      "pub_date": 0
+    },
+    {
+      "id": 137,
+      "name": "Projucer",
+      "logo": "icons/juce-tools.png",
+      "summary": "IDE for working with JUCE based projects",
+      "package": "juce-tools",
+      "category": "http://ubuntu-tweak.com/categories/6",
+      "sources": [],
+      "pub_date": 0
+    },
+    {
       "name": "Qt Creator",
       "logo": "icons/qtcreator.png",
       "summary": "Cross-platform integrated development environment (IDE)",
@@ -965,6 +1055,56 @@
       "sources": [],
       "pub_date": 0,
       "id": 95
+    },
+    {
+      "id": 135,
+      "name": "SASM",
+      "logo": "icons/sasm.png",
+      "summary": "Simple crossplatform IDE for NASM, MASM, GAS and FASM assembly languages.",
+      "package": "sasm",
+      "category": "http://ubuntu-tweak.com/categories/6",
+      "sources": [],
+      "pub_date": 0
+    },
+    {
+      "id": 130,
+      "name": "Spyder",
+      "logo": "icons/spyder.png",
+      "summary": "The Scientific Python Development Environment",
+      "package": "spyder",
+      "category": "http://ubuntu-tweak.com/categories/6",
+      "sources": [],
+      "pub_date": 0
+    },
+    {
+      "id": 136,
+      "name": "SuperCollider IDE",
+      "logo": "icons/supercollider-ide.png",
+      "summary": "IDE for the SuperCollider audio synthesis language",
+      "package": "supercollider-ide",
+      "category": "http://ubuntu-tweak.com/categories/6",
+      "sources": [],
+      "pub_date": 0
+    },
+    {
+      "id": 131,
+      "name": "Thonny",
+      "logo": "icons/thonny.png",
+      "summary": "Python IDE for beginners",
+      "package": "thonny",
+      "category": "http://ubuntu-tweak.com/categories/6",
+      "sources": [],
+      "pub_date": 0
+    },
+    {
+      "id": 140,
+      "name": "Visual Studio Code",
+      "logo": "icons/vscode.png",
+      "summary": "Code Editing. Redefined.",
+      "package": "code",
+      "category": "http://ubuntu-tweak.com/categories/6",
+      "sources": [],
+      "pub_date": 0
     },
     {
       "name": "0 A.D.",
