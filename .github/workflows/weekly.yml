@@ -1,4 +1,4 @@
-name: Nightly bundle and single-file launcher
+name: Weekly bundle and single-file launcher
 
 on:
   schedule:
@@ -14,7 +14,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: nightly-release
+  group: weekly-release
   cancel-in-progress: false
 
 jobs:
@@ -42,17 +42,17 @@ jobs:
             echo "Recent commits found: $COUNT"
           else
             echo "has_commits=false" >> "$GITHUB_OUTPUT"
-            echo "No commits in last 7 days; skipping nightly build."
+            echo "No commits in last 7 days; skipping weekly build."
           fi
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
 
   build-release:
-    name: Build and publish nightly
+    name: Build and publish weekly
     runs-on: ubuntu-latest
     needs: check
     if: github.event_name == 'workflow_dispatch' || needs.check.outputs.has_commits == 'true'
     env:
-      UPDATE_CHANNEL: nightly
+      UPDATE_CHANNEL: weekly
       UPDATE_REPO: ${{ github.repository }}
       BUILD_COMMIT: ${{ needs.check.outputs.sha }}
       BUNDLE_NAME: ubuntu-tweak-bundle
@@ -121,18 +121,18 @@ jobs:
           cat "${BUNDLE_NAME}.tar.gz.sha256"
           cat "${BINARY_NAME}.run.sha256"
 
-      - name: Publish nightly prerelease
+      - name: Publish weekly prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          TAG="nightly"
-          TITLE="Nightly $(date -u +%Y-%m-%d)"
-          NOTES="Automated weekly nightly build.
+          TAG="weekly"
+          TITLE="Weekly $(date -u +%Y-%m-%d)"
+          NOTES="Automated weekly build.
 
           - Commit: ${BUILD_COMMIT}
-          - Channel: nightly
+          - Channel: weekly
           - Built: $(date -u +%Y-%m-%dT%H:%M:%SZ)
 
           Scheduled builds run when commits were made in the previous 7 days; manual builds run on demand."

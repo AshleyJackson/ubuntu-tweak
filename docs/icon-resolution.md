@@ -52,5 +52,5 @@ pixbuf-returning and path-returning callers when changing the helper.
 The bundle smoke test exercises legacy names, a deliberately missing name, a
 missing-name list, the bundled application icon, and a PNG file fallback. It
 also rejects targeted GTK missing-icon warnings and icon-helper error logs.
-See [Testing and nightly release flow](testing-and-release.md) and
+See [Testing and weekly release flow](testing-and-release.md) and
 [ADR-0006](adr/0006-semantic-icon-fallbacks.md).

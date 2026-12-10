@@ -29,6 +29,7 @@ from ubuntutweak.clips import Clip
 from ubuntutweak.gui.dialogs import ErrorDialog, QuestionDialog
 from ubuntutweak.utils.tar import TarFile
 from ubuntutweak.common.consts import TEMP_ROOT
+from ubuntutweak.common.metadata import normalize_update_channel
 from ubuntutweak.updater import GitHubUpdater, UpdateError
 from ubuntutweak.factory import WidgetFactory
 from ubuntutweak.gui.containers import GridPack
@@ -75,17 +76,16 @@ class PreferencesDialog(GuiBuilder):
                                                 backend="gsettings")
 
         sentry_label, sentry_switch = WidgetFactory.create("Switch",
-                                                label=_("Send crash reports (nightly/opt-in):"),
+                                                label=_("Send crash reports (weekly/opt-in):"),
                                                 key='com.ubuntu-tweak.tweak.sentry-enabled',
                                                 backend="gsettings")
 
         self.channel_combo = Gtk.ComboBoxText()
         self.channel_combo.append('stable', _('Stable releases'))
-        self.channel_combo.append('nightly', _('Nightly prereleases'))
+        self.channel_combo.append('weekly', _('Weekly prereleases'))
         self.channel_setting = GSetting('com.ubuntu-tweak.tweak.update-channel')
-        active_channel = self.channel_setting.get_value() or 'stable'
-        if active_channel not in ('stable', 'nightly'):
-            active_channel = 'stable'
+        active_channel = normalize_update_channel(
+            self.channel_setting.get_value())
         self.channel_combo.set_active_id(active_channel)
         self.channel_combo.connect('changed', self.on_channel_changed)
 

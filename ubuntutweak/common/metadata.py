@@ -46,9 +46,30 @@ def get_build_metadata():
     return metadata
 
 
+def normalize_channel(channel):
+    channel = str(channel or 'stable').lower()
+    if channel == 'nightly':
+        return 'weekly'
+    return channel
+
+
+def normalize_update_channel(channel):
+    channel = normalize_channel(channel)
+    return channel if channel in ('stable', 'weekly') else 'stable'
+
+
+def is_weekly_channel(channel):
+    return normalize_channel(channel) == 'weekly'
+
+
 def get_channel():
-    return get_build_metadata().get('channel', 'stable') or 'stable'
+    return normalize_channel(get_build_metadata().get('channel', 'stable'))
+
+
+def is_weekly():
+    return is_weekly_channel(get_channel())
 
 
 def is_nightly():
-    return str(get_channel()).lower() == 'nightly'
+    """Compatibility alias for the former nightly prerelease channel."""
+    return is_weekly()

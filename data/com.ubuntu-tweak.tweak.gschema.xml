@@ -53,7 +53,7 @@
 			<default>'stable'</default>
 			<summary>Update channel</summary>
 			<description>
-			  GitHub release channel to check: stable or nightly.
+			  GitHub release channel to check: stable or weekly.
 			</description>
 		</key>
 		<key name="check-updates" type="b">
@@ -74,7 +74,7 @@
 			<default>false</default>
 			<summary>Enable Sentry error reporting</summary>
 			<description>
-			  Send sanitized crash reports to Sentry. Intended for nightly/testing builds and opt-in.
+			  Send sanitized crash reports to Sentry. Intended for weekly/testing builds and opt-in.
 			</description>
 		</key>
 		<key name="sentry-dsn" type="s">

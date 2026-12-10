@@ -8,7 +8,7 @@ import tempfile
 import urllib.request, urllib.error, urllib.parse
 
 from ubuntutweak.common.consts import VERSION
-from ubuntutweak.common.metadata import get_build_metadata
+from ubuntutweak.common.metadata import get_build_metadata, normalize_channel
 
 log = logging.getLogger('updater.github')
 
@@ -78,14 +78,15 @@ class GitHubUpdater(object):
     def __init__(self, repo=None, channel='stable', current_version=None):
         meta = get_build_metadata()
         self.repo = repo or meta.get('update_repo') or DEFAULT_REPO
-        self.channel = (channel or meta.get('channel') or 'stable').lower()
+        self.channel = normalize_channel(
+            channel or meta.get('channel') or 'stable')
         self.current_version = current_version or meta.get('version') or VERSION
 
     def api_url(self, path):
         return '%s/repos/%s%s' % (API_BASE, self.repo, path)
 
     def get_release(self):
-        if self.channel == 'nightly':
+        if self.channel == 'weekly':
             data, _ = _http_get(self.api_url('/releases?per_page=20'))
             releases = json.loads(data)
             for rel in releases:
@@ -93,7 +94,7 @@ class GitHubUpdater(object):
                     continue
                 if rel.get('prerelease'):
                     return rel
-            raise UpdateError('No nightly prerelease found')
+            raise UpdateError('No weekly prerelease found')
         else:
             data, _ = _http_get(self.api_url('/releases/latest'))
             rel = json.loads(data)

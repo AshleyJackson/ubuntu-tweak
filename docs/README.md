@@ -12,7 +12,7 @@ commitment to a future migration.
 - [Privileged daemon installation and security](privileged-daemon.md)
 - [Icon lookup and fallback behavior](icon-resolution.md)
 - [Main window sizing](window-sizing.md)
-- [Testing and nightly release flow](testing-and-release.md)
+- [Testing and weekly release flow](testing-and-release.md)
 - [Architecture Decision Records](adr/README.md)
 
 ## Updating these documents

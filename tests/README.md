@@ -25,7 +25,7 @@ UBUNTU_TWEAK_TEST_SKIP_BUILDER_BUILD=1 \
   bash tests/run-docker-tests.sh
 ```
 
-The nightly workflow runs the unit suite after building the Python 3.9 builder
+The weekly workflow runs the unit suite after building the Python 3.9 builder
 image, then runs `build/docker/smoke-test.sh` on its release `.run` artifact.
 That smoke test covers imports, daemon install/activation, icon fallbacks,
 window geometry, and GUI startup.

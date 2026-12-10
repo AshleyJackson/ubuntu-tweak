@@ -25,6 +25,6 @@ both artifacts.
 ## References
 
 - [Docker bundle build](../docker-bundle.md)
-- [Testing and nightly release flow](../testing-and-release.md)
+- [Testing and weekly release flow](../testing-and-release.md)
 - `build/docker/build-bundle.sh`
-- `.github/workflows/nightly.yml`
+- `.github/workflows/weekly.yml`

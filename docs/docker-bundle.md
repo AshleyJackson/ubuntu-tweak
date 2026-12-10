@@ -104,4 +104,4 @@ overwrite unrelated files or an unmanaged installation.
 
 See [Runtime and host compatibility](compatibility.md),
 [Privileged daemon installation](privileged-daemon.md), and
-[Testing and nightly release flow](testing-and-release.md).
+[Testing and weekly release flow](testing-and-release.md).

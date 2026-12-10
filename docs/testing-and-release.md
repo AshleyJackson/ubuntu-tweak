@@ -1,4 +1,4 @@
-# Testing and Nightly Release Flow
+# Testing and Weekly Release Flow
 
 ## Local checks
 
@@ -36,9 +36,9 @@ geometry instead.
 This is integration coverage for the listed paths, not a complete visual,
 accessibility, or feature-level test of every Ubuntu desktop.
 
-## Nightly workflow
+## Weekly workflow
 
-`.github/workflows/nightly.yml` builds the bundle in the pinned Debian Bullseye
+`.github/workflows/weekly.yml` builds the bundle in the pinned Debian Bullseye
 environment with Python 3.9. Scheduled runs proceed when there were commits in
 the previous seven days; a manual workflow dispatch can also request a build.
 The job then:
@@ -47,7 +47,7 @@ The job then:
 2. Builds the tarball and self-extracting `.run`.
 3. Runs the modern-host smoke test against Ubuntu 24.04.
 4. Generates SHA-256 files for both artifacts.
-5. Publishes the artifacts and checksums to the nightly prerelease.
+5. Publishes the artifacts and checksums to the weekly prerelease.
 
 The smoke test runs before publication. Generated bundles belong in a release
 or a local build directory, not in Git.

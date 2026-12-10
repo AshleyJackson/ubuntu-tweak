@@ -10,7 +10,10 @@ import uuid
 from urllib.parse import urlsplit
 
 from ubuntutweak.common.consts import VERSION
-from ubuntutweak.common.metadata import get_build_metadata
+from ubuntutweak.common.metadata import (
+    get_build_metadata,
+    is_weekly_channel,
+)
 
 log = logging.getLogger('diagnostics.sentry')
 
@@ -146,7 +149,7 @@ class SentryReporter(object):
 def init_error_reporting(enabled=None, dsn=None, channel='stable', force=False):
     """Initialize lightweight Sentry reporting.
 
-    Enabled by default only when channel is nightly and a DSN is present, unless
+    Enabled by default only for weekly builds with a DSN, unless
     explicitly enabled. This avoids unexpected telemetry in stable installs.
     """
     global _CLIENT, _OLD_EXCEPTHOOK
@@ -156,7 +159,7 @@ def init_error_reporting(enabled=None, dsn=None, channel='stable', force=False):
     dsn = dsn or os.environ.get('UBUNTU_TWEAK_SENTRY_DSN') or metadata.get('sentry_dsn', '')
 
     if enabled is None:
-        enabled = str(channel).lower() == 'nightly' and bool(dsn)
+        enabled = is_weekly_channel(channel) and bool(dsn)
     if not dsn:
         enabled = False
 

@@ -35,4 +35,4 @@ host no longer provides their required schema or API.
 - [Docker bundle build](../docker-bundle.md)
 - `build/docker/Dockerfile.py39`
 - `build/docker/build-bundle.sh`
-- `.github/workflows/nightly.yml`
+- `.github/workflows/weekly.yml`
