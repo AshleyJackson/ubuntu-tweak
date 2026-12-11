@@ -27,7 +27,7 @@ bash build/docker/smoke-test.sh dist/ubuntu-tweak.run ubuntu:24.04
 
 The smoke test extracts and runs the self-extracting artifact itself. It checks
 runtime imports; staged daemon install, repeated install, and removal; actual
-system D-Bus activation; selected icon fallback paths; an 800×600 main-window
+system D-Bus activation; selected icon fallback paths; a 1000×750 main-window
 geometry; and a sustained GUI run under Xvfb. The default GUI run lasts 20
 seconds. The headless unit runner skips the legacy interactive-navigation test
 and the window widget test; the bundle smoke test checks actual startup and
@@ -59,7 +59,7 @@ or a local build directory, not in Git.
 - A failed D-Bus introspection check indicates the service did not activate;
   the script captures direct-daemon diagnostics on failure.
 - A geometry failure means the actual window did not appear at exactly
-  800×600.
+  1000×750.
 - Icon checks cover the names listed in the script. They do not promise that
   every icon in every host theme exists, and unrelated theme warnings may
   still appear.

@@ -299,7 +299,7 @@ window.destroy()
 print('Bundled WebKit loaded a page and executed JavaScript')
 PY
 
-echo "=== [smoke] verify fixed 800x600 window size"
+echo "=== [smoke] verify fixed 1000x750 window size"
 geometry_log=/tmp/ut-size.log
 runuser -u tester -- env HOME=/home/tester \
   XDG_RUNTIME_DIR="/run/user/$(id -u tester)" \
@@ -315,15 +315,15 @@ runuser -u tester -- env HOME=/home/tester \
       sleep 0.2
     done
     geometry_ok=0
-    if printf "%s\n" "$window_tree" | grep -F "\"Ubuntu Tweak\"" | grep -F "800x600+" >/dev/null; then
+    if printf "%s\n" "$window_tree" | grep -F "\"Ubuntu Tweak\"" | grep -F "1000x750+" >/dev/null; then
       geometry_ok=1
     fi
     wait "$app_pid"
     app_rc=$?
     if [ "$geometry_ok" -eq 1 ]; then
-      echo "Window geometry: 800x600"
+      echo "Window geometry: 1000x750"
     else
-      echo "Window geometry was not 800x600" >&2
+      echo "Window geometry was not 1000x750" >&2
     fi
     if [ "$geometry_ok" -ne 1 ] || [ "$app_rc" -ne 124 ]; then
       printf "%s\n" "$window_tree"
@@ -331,7 +331,7 @@ runuser -u tester -- env HOME=/home/tester \
       exit 1
     fi
   ' _ "$APP" "$geometry_log" \
-  || { echo "=== [fail] window is not fixed at 800x600"; exit 1; }
+  || { echo "=== [fail] window is not fixed at 1000x750"; exit 1; }
 
 echo "=== [smoke] launching GUI for ${SECONDS_ALIVE}s under Xvfb"
 log=/tmp/ut.log

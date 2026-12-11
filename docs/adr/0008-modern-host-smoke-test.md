@@ -12,7 +12,7 @@ extracts, imports its dependencies, activates its daemon, or opens its GUI.
 
 Before weekly publication, run the self-extracting `.run` in a clean Ubuntu
 24.04 container. Exercise runtime imports, staged daemon lifecycle, system
-D-Bus activation, targeted icon fallbacks, actual 800×600 X11 geometry, and a
+D-Bus activation, targeted icon fallbacks, actual 1000×750 X11 geometry, and a
 20-second GUI run under Xvfb. Publish checksums only after the smoke test passes.
 
 ## Consequences

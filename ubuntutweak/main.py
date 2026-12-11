@@ -292,7 +292,7 @@ class UbuntuTweakWindow(GuiBuilder):
 
     def __init__(self, feature='', module='', splash_window=None):
         GuiBuilder.__init__(self, file_name='mainwindow.ui')
-        self.mainwindow.set_default_size(800, 600)
+        self.mainwindow.set_default_size(1000, 750)
         self.mainwindow.set_resizable(False)
 
         tweaks_page = FeaturePage('tweaks')

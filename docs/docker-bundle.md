@@ -58,7 +58,7 @@ bash build/docker/smoke-test.sh dist/ubuntu-tweak.run ubuntu:24.04
 The bundle builder runs as the calling user so generated files in `dist/` can
 be cleaned up without root-owned artifacts. The smoke test extracts and launches
 the actual `.run` in Ubuntu 24.04. It checks Python imports, daemon lifecycle
-and D-Bus activation, icon fallbacks, 800×600 geometry, and sustained GUI
+and D-Bus activation, icon fallbacks, 1000×750 geometry, and sustained GUI
 startup.
 
 The full local suite also runs unit tests, builds the artifact, and smoke-tests

@@ -32,7 +32,7 @@ and launches the bundled Python application.
 
 The smoke test checks imports, staged daemon install/removal, system D-Bus
 activation, Wayland and X11 startup, WebKit JavaScript, selected icon
-fallbacks, actual 800×600 window geometry, and a sustained GUI launch.
+fallbacks, actual 1000×750 window geometry, and a sustained GUI launch.
 Passing it covers those paths in that container; it does not prove
 compatibility with every Linux desktop.
 
